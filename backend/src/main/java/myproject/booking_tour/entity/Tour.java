@@ -44,7 +44,7 @@ public class Tour {
     @Column(name = "image_url")
     private String imageUrl;
 
-    @org.hibernate.annotations.Type(io.hypersistence.utils.hibernate.type.json.JsonType.class)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private List<String> images = new java.util.ArrayList<>();
 
@@ -114,11 +114,11 @@ public class Tour {
     )
     private java.util.List<Utility> utilities = new java.util.ArrayList<>();
 
-    @org.hibernate.annotations.Type(io.hypersistence.utils.hibernate.type.json.JsonType.class)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private java.util.List<String> highlights = new java.util.ArrayList<>();
 
-    @org.hibernate.annotations.Type(io.hypersistence.utils.hibernate.type.json.JsonType.class)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private java.util.List<TourItinerary> itinerary = new java.util.ArrayList<>();
 

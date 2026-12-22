@@ -1,6 +1,5 @@
 package myproject.booking_tour.service.impl;
 
-import jakarta.mail.MessagingException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,7 +42,7 @@ class EmailServiceImplTest {
     }
 
     @Test
-    void sendMessageUsingThymeleafTemplate_ShouldProcessTemplate() throws MessagingException {
+    void sendMessageUsingThymeleafTemplate_ShouldProcessTemplate() {
         // Arrange
         Map<String, Object> model = new HashMap<>();
         model.put("key", "value");
@@ -59,7 +58,7 @@ class EmailServiceImplTest {
     }
     
     @Test
-    void sendEmailViaBrevo_ShouldHandleException_WhenErrorOccurs() throws MessagingException {
+    void sendEmailViaBrevo_ShouldHandleException_WhenErrorOccurs() {
         // We set a fake API key so it tries to execute the REST call
         ReflectionTestUtils.setField(emailService, "brevoApiKey", "fake-key");
         
