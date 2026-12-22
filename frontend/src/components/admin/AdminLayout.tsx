@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { FaMapMarkedAlt, FaTicketAlt, FaSignOutAlt, FaTachometerAlt, FaHome, FaHotel, FaStar } from 'react-icons/fa';
 import { useAuthStore } from '../../store/useAuthStore';
 import '../../styles/admin.css';
+import PageFallback from '../PageFallback';
 
 const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
@@ -79,7 +80,9 @@ const AdminLayout: React.FC = () => {
           </div>
         </header>
         <div className="admin-content">
-          <Outlet />
+          <Suspense fallback={<PageFallback />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
     </div>
