@@ -27,10 +27,6 @@ public class DataSeeder implements CommandLineRunner {
         }
     }
 
-    private void seedAccommodation(String name, String address, String description) {
-        // Just checking count for accommodation as before to keep it simple, or we can just leave it as count == 0
-    }
-
     @Override
     public void run(String... args) throws Exception {
         // Seed Utilities
