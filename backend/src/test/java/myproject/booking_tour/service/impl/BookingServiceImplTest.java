@@ -9,6 +9,7 @@ import myproject.booking_tour.entity.User;
 import myproject.booking_tour.exception.BadRequestException;
 import myproject.booking_tour.mapper.BookingMapper;
 import myproject.booking_tour.repository.BookingRepository;
+import myproject.booking_tour.repository.EntityLocker;
 import myproject.booking_tour.repository.TourRepository;
 import myproject.booking_tour.repository.TourScheduleRepository;
 import myproject.booking_tour.repository.UserRepository;
@@ -49,6 +50,8 @@ class BookingServiceImplTest {
     private BookingMapper bookingMapper;
     @Mock
     private EmailService emailService;
+    @Mock
+    private EntityLocker entityLocker;
 
     @InjectMocks
     private BookingServiceImpl bookingService;
@@ -83,7 +86,7 @@ class BookingServiceImplTest {
         Booking booking = new Booking();
         booking.setId(5L);
         booking.setStatus("PAID");
-        when(bookingRepository.findById(5L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 5L)).thenReturn(Optional.of(booking));
 
         assertThrows(BadRequestException.class, () -> bookingService.confirmBooking(5L));
 
@@ -99,7 +102,7 @@ class BookingServiceImplTest {
         booking.setStatus("PENDING");
         booking.setUser(mockUser);
         booking.setTotalPrice(BigDecimal.valueOf(100));
-        when(bookingRepository.findById(5L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 5L)).thenReturn(Optional.of(booking));
         when(bookingRepository.save(booking)).thenReturn(booking);
 
         bookingService.confirmBooking(5L);
@@ -302,9 +305,12 @@ class BookingServiceImplTest {
     @Test
     void cancelBooking_ShouldRestoreSlotsForWholeDuration_ThroughAtomicUpdate() {
         LocalDate travelDate = LocalDate.now().plusDays(7);
-        mockTour.setDuration("3 ngày 2 đêm");
+        // Admin da rut tour xuong 1 ngay SAU khi khach dat: phai hoan theo 3 ngay
+        // da tru, khong theo so ngay moi.
+        mockTour.setDuration("1 ngày");
 
         Booking booking = new Booking();
+        booking.setDurationDays(3);
         booking.setId(99L);
         booking.setUser(mockUser);
         booking.setTour(mockTour);
@@ -312,7 +318,7 @@ class BookingServiceImplTest {
         booking.setNumberOfPeople(3);
         booking.setStatus("PENDING");
 
-        when(bookingRepository.findById(99L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 99L)).thenReturn(Optional.of(booking));
         when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
         when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
         when(bookingMapper.toResponse(any(Booking.class))).thenReturn(new BookingResponse());
@@ -331,6 +337,7 @@ class BookingServiceImplTest {
         booking.setId(99L);
         booking.setUser(mockUser);
         booking.setTour(mockTour);
+        booking.setDurationDays(1);
         booking.setTravelDate(travelDate);
         booking.setNumberOfPeople(3);
         booking.setStatus(status);
@@ -342,7 +349,7 @@ class BookingServiceImplTest {
         // Hủy suông sẽ trả lại chỗ và lượt voucher trong khi tiền vẫn nằm ở
         // PayOS, payment vẫn SUCCESS, và không có dấu vết hoàn tiền nào.
         Booking booking = bookingOfMockUser("PAID", LocalDate.now().plusDays(7));
-        when(bookingRepository.findById(99L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 99L)).thenReturn(Optional.of(booking));
         when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
 
         BadRequestException ex = assertThrows(BadRequestException.class,
@@ -362,7 +369,7 @@ class BookingServiceImplTest {
         admin.setRole(adminRole);
 
         Booking booking = bookingOfMockUser("PAID", LocalDate.now().plusDays(7));
-        when(bookingRepository.findById(99L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 99L)).thenReturn(Optional.of(booking));
         when(userRepository.findById(2L)).thenReturn(Optional.of(admin));
         when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
         when(bookingMapper.toResponse(any(Booking.class))).thenReturn(new BookingResponse());
@@ -378,7 +385,7 @@ class BookingServiceImplTest {
         // thì hoàn thật - khách đi tour xong vẫn lấy lại được voucher đã dùng.
         mockTour.setDuration("1 ngày");
         Booking booking = bookingOfMockUser("CONFIRMED", LocalDate.now().minusDays(1));
-        when(bookingRepository.findById(99L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 99L)).thenReturn(Optional.of(booking));
         when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
 
         BadRequestException ex = assertThrows(BadRequestException.class,
@@ -391,7 +398,7 @@ class BookingServiceImplTest {
     @Test
     void cancelBookingBySystem_ShouldNeverTouchAPaidBooking() {
         Booking booking = bookingOfMockUser("PAID", LocalDate.now().plusDays(7));
-        when(bookingRepository.findById(99L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 99L)).thenReturn(Optional.of(booking));
 
         assertFalse(bookingService.cancelBookingBySystem(99L, "PayOS báo giao dịch EXPIRED"));
 
@@ -402,7 +409,7 @@ class BookingServiceImplTest {
     @Test
     void cancelBookingBySystem_ShouldBeIdempotent_NotRefundSlotsTwice() {
         Booking booking = bookingOfMockUser("CANCELLED", LocalDate.now().plusDays(7));
-        when(bookingRepository.findById(99L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 99L)).thenReturn(Optional.of(booking));
 
         assertFalse(bookingService.cancelBookingBySystem(99L, "PayOS báo giao dịch CANCELLED"));
 
@@ -415,10 +422,10 @@ class BookingServiceImplTest {
         // Đường hệ thống không đọc bảng users nữa. Trước đây nó truyền chính chủ
         // đơn vào chốt kiểm tra quyền để tự thỏa mãn nó - chốt đó không bảo vệ
         // được gì, chỉ làm việc hủy thất bại khi tài khoản chủ đơn đã bị xóa.
-        mockTour.setDuration("2 ngày 1 đêm");
         LocalDate travelDate = LocalDate.now().plusDays(7);
         Booking booking = bookingOfMockUser("CONFIRMED", travelDate);
-        when(bookingRepository.findById(99L)).thenReturn(Optional.of(booking));
+        booking.setDurationDays(2);
+        when(entityLocker.lockForUpdate(Booking.class, 99L)).thenReturn(Optional.of(booking));
         when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
 
         assertTrue(bookingService.cancelBookingBySystem(99L, "quá hạn thanh toán"));
@@ -455,5 +462,56 @@ class BookingServiceImplTest {
             verify(tourScheduleRepository).deductSlots(eq(10L), eq(travelDate.plusDays(i)), eq(2));
         }
         verify(tourScheduleRepository, never()).deductSlots(eq(10L), eq(travelDate.plusDays(7)), eq(2));
+    }
+    @Test
+    void createBooking_ShouldRememberTheTourAsItWasSold() {
+        mockTour.setTitle("Đà Nẵng 3 ngày");
+        mockTour.setDuration("3 ngày 2 đêm");
+        LocalDate travelDate = LocalDate.now().plusDays(7);
+        BookingRequest request = new BookingRequest();
+        request.setTourId(10L);
+        request.setTravelDate(travelDate);
+        request.setNumberOfPeople(1);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
+        when(tourRepository.findById(10L)).thenReturn(Optional.of(mockTour));
+        when(tourScheduleRepository.deductSlots(anyLong(), any(LocalDate.class), anyInt())).thenReturn(1);
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        bookingService.createBooking(request, 1L);
+
+        org.mockito.ArgumentCaptor<Booking> saved = org.mockito.ArgumentCaptor.forClass(Booking.class);
+        verify(bookingRepository).save(saved.capture());
+        assertEquals("Đà Nẵng 3 ngày", saved.getValue().getTourTitle());
+        assertEquals(3, saved.getValue().getDurationDays());
+    }
+
+    /** Voucher giam het: khong con gi de tra, nen duyet xong la xong. */
+    @Test
+    void confirmBooking_ShouldMarkPaid_WhenThereIsNothingToPay() {
+        Booking booking = bookingOfMockUser("PENDING", LocalDate.now().plusDays(7));
+        booking.setTotalPrice(new BigDecimal("0.00"));
+        booking.setCustomerEmail("khach@test.com");
+        when(entityLocker.lockForUpdate(Booking.class, 99L)).thenReturn(Optional.of(booking));
+        when(bookingRepository.save(booking)).thenReturn(booking);
+
+        bookingService.confirmBooking(99L);
+
+        assertEquals("PAID", booking.getStatus());
+        verify(emailService, never()).sendMessageUsingThymeleafTemplate(any(), any(), eq("payment-reminder"), any());
+    }
+
+    @Test
+    void cancelBooking_ShouldGiveTheVoucherUseBack() {
+        myproject.booking_tour.entity.Voucher voucher = new myproject.booking_tour.entity.Voucher();
+        voucher.setId(5L);
+        Booking booking = bookingOfMockUser("PENDING", LocalDate.now().plusDays(7));
+        booking.setVoucher(voucher);
+        when(entityLocker.lockForUpdate(Booking.class, 99L)).thenReturn(Optional.of(booking));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
+
+        bookingService.cancelBooking(99L, 1L);
+
+        verify(voucherRepository).releaseUse(5L);
+        verify(voucherRepository, never()).save(any());
     }
 }

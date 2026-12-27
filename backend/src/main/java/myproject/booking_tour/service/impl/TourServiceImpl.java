@@ -2,7 +2,6 @@ package myproject.booking_tour.service.impl;
 
 import myproject.booking_tour.dto.request.TourRequest;
 import myproject.booking_tour.dto.response.PageResponse;
-import myproject.booking_tour.dto.response.PageResponse;
 import myproject.booking_tour.dto.response.TourResponse;
 import myproject.booking_tour.dto.response.PopularDestinationResponse;
 import myproject.booking_tour.entity.Accommodation;
@@ -32,7 +31,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -332,7 +330,13 @@ public class TourServiceImpl implements TourService {
     public void deleteTour(Long id) {
         Tour tour = tourRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Tour not found with id: " + id));
-        
+
+        long unfinished = bookingRepository.countUnfinishedByTourId(id, java.time.LocalDate.now());
+        if (unfinished > 0) {
+            throw new myproject.booking_tour.exception.BadRequestException("Tour này còn " + unfinished
+                    + " đơn chưa hoàn tất nên không thể xóa. Hãy chuyển tour sang \"Bản nháp\" để ngừng bán.");
+        }
+
         myproject.booking_tour.entity.AuditLog log = new myproject.booking_tour.entity.AuditLog();
         log.setEntityName("Tour");
         log.setEntityId(tour.getId());

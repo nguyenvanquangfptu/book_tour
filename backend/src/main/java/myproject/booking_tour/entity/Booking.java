@@ -38,6 +38,17 @@ Booking {
     @Column(name = "travel_date")
     private LocalDate travelDate;
 
+    /**
+     * Ten tour va so ngay TAI LUC DAT (migration V17). Doc hai truong nay thay
+     * vi booking.getTour(): tour co the da bi sua so ngay - hoan cho theo so
+     * ngay moi la hoan sai - hoac da bi xoa mem, luc do proxy khong nap duoc.
+     */
+    @Column(name = "tour_title", length = 200)
+    private String tourTitle;
+
+    @Column(name = "duration_days")
+    private Integer durationDays;
+
     @Column(name = "approved_at")
     private LocalDateTime approvedAt;
 

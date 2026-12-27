@@ -9,13 +9,13 @@ import myproject.booking_tour.exception.BadRequestException;
 import myproject.booking_tour.exception.ResourceNotFoundException;
 import myproject.booking_tour.mapper.BookingMapper;
 import myproject.booking_tour.repository.BookingRepository;
+import myproject.booking_tour.repository.EntityLocker;
 import myproject.booking_tour.repository.TourRepository;
 import myproject.booking_tour.repository.UserRepository;
 import myproject.booking_tour.repository.VoucherRepository;
 import myproject.booking_tour.entity.TourSchedule;
 import myproject.booking_tour.repository.TourScheduleRepository;
 import myproject.booking_tour.service.BookingService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,12 +26,12 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import myproject.booking_tour.service.EmailService;
+import myproject.booking_tour.utils.ProxyIds;
 import java.util.HashMap;
 import java.util.Map;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -45,6 +45,7 @@ public class BookingServiceImpl implements BookingService {
     private final TourScheduleRepository tourScheduleRepository;
     private final BookingMapper bookingMapper;
     private final EmailService emailService;
+    private final EntityLocker entityLocker;
 
     @Value("${app.admin.email}")
     private String adminEmail;
@@ -88,6 +89,8 @@ public class BookingServiceImpl implements BookingService {
 
         // 5. Gán thông tin Booking
         booking.setTour(tour);
+        booking.setTourTitle(tour.getTitle());
+        booking.setDurationDays(myproject.booking_tour.utils.TourDurationUtils.parseDays(tour.getDuration()));
         booking.setNumberOfPeople(request.getNumberOfPeople());
         booking.setTotalPrice(finalPrice);
         booking.setStatus("PENDING");
@@ -241,7 +244,7 @@ public class BookingServiceImpl implements BookingService {
             // Notify Admin
             emailService.sendMessageUsingThymeleafTemplate(adminEmail, "Có đơn đặt tour mới - #" + savedBooking.getId(), "admin-booking-notification", templateModel);
         } catch (Exception e) {
-            System.err.println("Failed to send email: " + e.getMessage());
+            log.error("Khong gui duoc email dat tour cho don #{}: {}", savedBooking.getId(), e.getMessage());
         }
     }
 
@@ -297,7 +300,7 @@ public class BookingServiceImpl implements BookingService {
     @Transactional
     public BookingResponse confirmBooking(Long id) {
         // 1. tìm booking
-        Booking booking = bookingRepository.findById(id)
+        Booking booking = entityLocker.lockForUpdate(Booking.class, id)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + id));
 
         if ("CANCELLED".equals(booking.getStatus())) {
@@ -320,7 +323,12 @@ public class BookingServiceImpl implements BookingService {
         }
 
         // 2. status = CONFIRMED
-        booking.setStatus("CONFIRMED");
+        //
+        // Don 0 dong (voucher giam het) thi khong con gi de tra: cong thanh toan
+        // khong nhan so tien 0, nen truoc day don do duoc duyet roi bi huy tu
+        // dong sau 24 gio du khach khong lam gi sai. Duyet xong la xong.
+        boolean nothingToPay = booking.getTotalPrice().signum() == 0;
+        booking.setStatus(nothingToPay ? "PAID" : "CONFIRMED");
         booking.setApprovedAt(LocalDateTime.now());
 
         // (Bỏ trừ availableSlots của tour vì đã trừ theo ngày khởi hành lúc đặt)
@@ -333,13 +341,18 @@ public class BookingServiceImpl implements BookingService {
             Map<String, Object> templateModel = new HashMap<>();
             templateModel.put("customerName", updated.getCustomerName() != null ? updated.getCustomerName() : updated.getUser().getFullName());
             templateModel.put("bookingId", "#" + updated.getId());
-            templateModel.put("tourName", updated.getTour() != null ? updated.getTour().getTitle() : "Tour");
+            templateModel.put("tourName", updated.getTourTitle());
             templateModel.put("totalPrice", updated.getTotalPrice().toString());
-            
+            templateModel.put("numberOfPeople", updated.getNumberOfPeople());
+
             String emailTo = updated.getCustomerEmail() != null ? updated.getCustomerEmail() : updated.getUser().getEmail();
-            emailService.sendMessageUsingThymeleafTemplate(emailTo, "Thông báo: Đơn đặt tour đã được duyệt - Vui lòng thanh toán", "payment-reminder", templateModel);
+            if (nothingToPay) {
+                emailService.sendMessageUsingThymeleafTemplate(emailTo, "Thông báo: Đơn đặt tour đã được duyệt", "booking-confirmation", templateModel);
+            } else {
+                emailService.sendMessageUsingThymeleafTemplate(emailTo, "Thông báo: Đơn đặt tour đã được duyệt - Vui lòng thanh toán", "payment-reminder", templateModel);
+            }
         } catch (Exception e) {
-            System.err.println("Failed to send payment reminder email: " + e.getMessage());
+            log.error("Khong gui duoc email duyet don #{}: {}", updated.getId(), e.getMessage());
         }
 
         return bookingMapper.toResponse(updated);
@@ -348,7 +361,9 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingResponse cancelBooking(Long id, Long userId) {
-        Booking booking = bookingRepository.findById(id)
+        // Khoa truoc khi doc trang thai: hai lan bam huy cung luc truoc day cung
+        // qua duoc chot "da huy" ben duoi va cung hoan cho.
+        Booking booking = entityLocker.lockForUpdate(Booking.class, id)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + id));
 
         User user = userRepository.findById(userId)
@@ -391,7 +406,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public boolean cancelBookingBySystem(Long id, String reason) {
-        Booking booking = bookingRepository.findById(id).orElse(null);
+        Booking booking = entityLocker.lockForUpdate(Booking.class, id).orElse(null);
         if (booking == null || "CANCELLED".equals(booking.getStatus())) {
             return false;
         }
@@ -421,21 +436,19 @@ public class BookingServiceImpl implements BookingService {
      * duoc.
      */
     private void releaseBookingResources(Booking booking) {
-        Tour tour = booking.getTour();
-        if (tour != null && booking.getTravelDate() != null) {
-            int days = myproject.booking_tour.utils.TourDurationUtils.parseDays(tour.getDuration());
+        // Chi lay id tu tour va voucher, khong doc truong nao khac: ca hai co
+        // the da bi xoa mem, luc do nap proxy se nem EntityNotFoundException va
+        // don khong huy duoc nua. So ngay lay tu ban chup luc dat, khong lay tu
+        // tour - admin co the da sua so ngay sau khi khach dat.
+        if (booking.getTour() != null && booking.getTravelDate() != null) {
             java.time.LocalDate startDate = booking.getTravelDate();
-            java.time.LocalDate endDate = startDate.plusDays(days - 1);
+            java.time.LocalDate endDate = startDate.plusDays(booking.getDurationDays() - 1L);
 
-            tourScheduleRepository.restoreSlots(tour.getId(), startDate, endDate, booking.getNumberOfPeople());
+            tourScheduleRepository.restoreSlots(ProxyIds.idOf(booking.getTour(), Tour::getId), startDate, endDate, booking.getNumberOfPeople());
         }
 
         if (booking.getVoucher() != null) {
-            myproject.booking_tour.entity.Voucher voucher = booking.getVoucher();
-            if (voucher.getUsedCount() > 0) {
-                voucher.setUsedCount(voucher.getUsedCount() - 1);
-                voucherRepository.save(voucher);
-            }
+            voucherRepository.releaseUse(ProxyIds.idOf(booking.getVoucher(), myproject.booking_tour.entity.Voucher::getId));
         }
     }
 
