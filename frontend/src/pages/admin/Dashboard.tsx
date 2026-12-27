@@ -97,7 +97,8 @@ const Dashboard: React.FC = () => {
                   axisLine={false}
                   tickLine={false}
                   tick={{ fill: '#66726c', fontSize: 13 }}
-                  tickFormatter={(value) => (value / 1000000).toFixed(0) + 'Tr'}
+                  width={80}
+                  tickFormatter={(value: number) => value.toLocaleString('vi-VN')}
                   dx={-10}
                 />
                 <Tooltip

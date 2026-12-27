@@ -39,9 +39,11 @@ const TourManagement: React.FC = () => {
     const matchSearch = tour.title.toLowerCase().includes(searchTerm.toLowerCase());
     
     let matchPrice = true;
-    if (priceFilter === 'UNDER_5M') matchPrice = tour.price < 5000000;
-    else if (priceFilter === '5M_TO_10M') matchPrice = tour.price >= 5000000 && tour.price <= 10000000;
-    else if (priceFilter === 'OVER_10M') matchPrice = tour.price > 10000000;
+    // Giá đã bỏ 3 số 0, xem utils/formatPrice.ts. Mốc cũ là 5.000.000 nên mọi
+    // tour đều rơi vào nhóm rẻ nhất.
+    if (priceFilter === 'UNDER_5K') matchPrice = tour.price < 5000;
+    else if (priceFilter === '5K_TO_10K') matchPrice = tour.price >= 5000 && tour.price <= 10000;
+    else if (priceFilter === 'OVER_10K') matchPrice = tour.price > 10000;
 
     let matchDestination = true;
     if (destinationFilter !== 'ALL') {
@@ -504,9 +506,9 @@ const TourManagement: React.FC = () => {
                 onChange={(e) => setPriceFilter(e.target.value)}
               >
                 <option value="ALL">Tất cả mức giá</option>
-                <option value="UNDER_5M">Dưới 5.000.000 VNĐ</option>
-                <option value="5M_TO_10M">5.000.000 - 10.000.000 VNĐ</option>
-                <option value="OVER_10M">Trên 10.000.000 VNĐ</option>
+                <option value="UNDER_5K">Dưới 5.000 VNĐ</option>
+                <option value="5K_TO_10K">5.000 - 10.000 VNĐ</option>
+                <option value="OVER_10K">Trên 10.000 VNĐ</option>
               </select>
             </div>
           </div>
