@@ -106,6 +106,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/contacts/**").hasRole("ADMIN")
 
                 // Upload Endpoints
+                // Tai nhieu anh chi trang quan ly tour dung - PHAI dung truoc dong
+                // "/api/upload/**". Khach chi can tai mot anh dai dien.
+                .requestMatchers("/api/upload/multiple").hasRole("ADMIN")
                 .requestMatchers("/api/upload/**").hasAnyRole("CUSTOMER", "ADMIN")
 
                 // Wishlist Endpoints - luon gan voi tai khoan dang dang nhap

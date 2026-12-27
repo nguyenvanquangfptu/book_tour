@@ -118,6 +118,16 @@ class SecurityConfigTest {
         mockMvc.perform(get("/api/vouchers").header("Authorization", bearer(adminUsername)))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void customer_ShouldNotBeAbleToUploadInBulk() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .multipart("/api/upload/multiple")
+                        .file(new org.springframework.mock.web.MockMultipartFile("files", new byte[]{1}))
+                        .header("Authorization", bearer(CUSTOMER_USERNAME)))
+                .andExpect(status().isForbidden());
+    }
+
     /** Loi cua ben goi phai la 4xx. Truoc day ca nam deu la 500 kem stack trace. */
     @Test
     void callerMistakes_ShouldNotLookLikeServerErrors() throws Exception {
