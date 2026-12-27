@@ -172,34 +172,87 @@ class BookingServiceImplTest {
     }
 
     private BigDecimal priceWithPercentageVoucher(double percentage, BigDecimal maxDiscount, BigDecimal unitPrice) {
-        LocalDate travelDate = LocalDate.now().plusDays(7);
         mockTour.setPrice(unitPrice);
+        myproject.booking_tour.entity.Voucher voucher = percentageVoucher(percentage);
+        voucher.setMaxDiscount(maxDiscount);
 
+        bookWithVoucher(voucher);
+
+        org.mockito.ArgumentCaptor<Booking> saved = org.mockito.ArgumentCaptor.forClass(Booking.class);
+        verify(bookingRepository).save(saved.capture());
+        return saved.getValue().getTotalPrice();
+    }
+
+    private static myproject.booking_tour.entity.Voucher percentageVoucher(double percentage) {
         myproject.booking_tour.entity.Voucher voucher = new myproject.booking_tour.entity.Voucher();
         voucher.setId(5L);
         voucher.setCode("SALE");
         voucher.setIsActive(true);
         voucher.setUsedCount(0);
         voucher.setDiscountPercentage(percentage);
-        voucher.setMaxDiscount(maxDiscount);
+        return voucher;
+    }
 
+    private void bookWithVoucher(myproject.booking_tour.entity.Voucher voucher) {
         BookingRequest request = new BookingRequest();
         request.setTourId(10L);
-        request.setTravelDate(travelDate);
+        request.setTravelDate(LocalDate.now().plusDays(7));
         request.setNumberOfPeople(2);
         request.setVoucherCode(" SALE ");
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
         when(tourRepository.findById(10L)).thenReturn(Optional.of(mockTour));
         when(voucherRepository.findByCode("SALE")).thenReturn(Optional.of(voucher));
-        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(bookingMapper.toResponse(any(Booking.class))).thenReturn(new BookingResponse());
+        // Voucher bi tu choi thi khong toi duoc buoc luu don.
+        lenient().when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+        lenient().when(bookingMapper.toResponse(any(Booking.class))).thenReturn(new BookingResponse());
 
         bookingService.createBooking(request, 1L);
+    }
 
-        org.mockito.ArgumentCaptor<Booking> saved = org.mockito.ArgumentCaptor.forClass(Booking.class);
-        verify(bookingRepository).save(saved.capture());
-        return saved.getValue().getTotalPrice();
+    /**
+     * Admin nhap gio Viet Nam, may chu chay gio UTC. So thang hai gio nay thi
+     * voucher nao cung tre 7 tieng, va khuyen mai ngan hon 7 tieng khong ai
+     * dung duoc.
+     */
+    private void bookAtServerTimeWithVoucher(java.time.Duration startsIn, java.time.Duration endsIn) {
+        java.time.LocalDateTime vietnamNow = java.time.LocalDateTime.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"));
+        myproject.booking_tour.entity.Voucher voucher = percentageVoucher(10);
+        voucher.setValidFrom(vietnamNow.plus(startsIn));
+        voucher.setValidUntil(vietnamNow.plus(endsIn));
+
+        java.util.TimeZone machineZone = java.util.TimeZone.getDefault();
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC")); // giong BookingTourApplication
+        try {
+            bookWithVoucher(voucher);
+        } finally {
+            java.util.TimeZone.setDefault(machineZone);
+        }
+    }
+
+    @Test
+    void createBooking_ShouldAcceptAVoucher_AsSoonAsItStartsInVietnam() {
+        bookAtServerTimeWithVoucher(java.time.Duration.ofMinutes(-1), java.time.Duration.ofHours(2));
+
+        verify(bookingRepository).save(any(Booking.class));
+    }
+
+    @Test
+    void createBooking_ShouldRefuseAVoucher_ThatHasNotStartedInVietnam() {
+        BadRequestException error = assertThrows(BadRequestException.class,
+                () -> bookAtServerTimeWithVoucher(java.time.Duration.ofMinutes(1), java.time.Duration.ofHours(2)));
+
+        assertEquals("Voucher chưa đến thời gian sử dụng", error.getMessage());
+        verify(bookingRepository, never()).save(any());
+    }
+
+    @Test
+    void createBooking_ShouldRefuseAVoucher_AsSoonAsItEndsInVietnam() {
+        BadRequestException error = assertThrows(BadRequestException.class,
+                () -> bookAtServerTimeWithVoucher(java.time.Duration.ofHours(-9), java.time.Duration.ofMinutes(-1)));
+
+        assertEquals("Voucher đã hết hạn sử dụng", error.getMessage());
+        verify(bookingRepository, never()).save(any());
     }
 
     @Test

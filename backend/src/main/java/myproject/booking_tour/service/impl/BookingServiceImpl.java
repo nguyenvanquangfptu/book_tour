@@ -45,6 +45,8 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class BookingServiceImpl implements BookingService {
 
+    private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
+
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
     private final TourRepository tourRepository;
@@ -135,10 +137,12 @@ public class BookingServiceImpl implements BookingService {
         if (voucher.getIsActive() == null || !voucher.getIsActive()) {
             throw new BadRequestException("Voucher đã bị vô hiệu hóa");
         }
-        if (voucher.getValidUntil() != null && LocalDateTime.now().isAfter(voucher.getValidUntil())) {
+        // Han voucher la gio Viet Nam do admin nhap, con may chu chay gio UTC.
+        LocalDateTime vietnamNow = LocalDateTime.now(VIETNAM);
+        if (voucher.getValidUntil() != null && vietnamNow.isAfter(voucher.getValidUntil())) {
             throw new BadRequestException("Voucher đã hết hạn sử dụng");
         }
-        if (voucher.getValidFrom() != null && LocalDateTime.now().isBefore(voucher.getValidFrom())) {
+        if (voucher.getValidFrom() != null && vietnamNow.isBefore(voucher.getValidFrom())) {
             throw new BadRequestException("Voucher chưa đến thời gian sử dụng");
         }
         if (voucher.getUsageLimit() != null && voucher.getUsedCount() >= voucher.getUsageLimit()) {
@@ -197,7 +201,7 @@ public class BookingServiceImpl implements BookingService {
     /** May chu chay gio UTC; khach doc han thanh toan theo gio Viet Nam. */
     private static String formatVietnamTime(LocalDateTime time) {
         return time.atZone(ZoneId.systemDefault())
-                .withZoneSameInstant(ZoneId.of("Asia/Ho_Chi_Minh"))
+                .withZoneSameInstant(VIETNAM)
                 .format(DateTimeFormatter.ofPattern("HH:mm 'ngày' dd/MM/yyyy"));
     }
 

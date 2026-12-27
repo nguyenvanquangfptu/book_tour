@@ -46,6 +46,8 @@ public class Voucher {
     @Column(precision = 12, scale = 2)
     private BigDecimal minOrderValue;
 
+    // Hai moc nay la gio Viet Nam, dung nhu admin nhap - khac cac cot gio khac
+    // trong database deu la UTC.
     @Column(nullable = false)
     private LocalDateTime validFrom;
 
