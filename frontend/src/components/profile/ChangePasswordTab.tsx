@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { FaEye, FaEyeSlash } from 'react-icons/fa';
 import { UserService } from '../../services/UserService';
 import { useMutation } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import Swal from 'sweetalert2';
+import { useAuthStore } from '../../store/useAuthStore';
 import { useTranslation } from 'react-i18next';
 
 interface ChangePasswordTabProps {
@@ -10,6 +13,7 @@ interface ChangePasswordTabProps {
 
 const ChangePasswordTab: React.FC<ChangePasswordTabProps> = ({ setMessage }) => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [passwords, setPasswords] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
   const [showOldPass, setShowOldPass] = useState(false);
   const [showNewPass, setShowNewPass] = useState(false);
@@ -17,9 +21,17 @@ const ChangePasswordTab: React.FC<ChangePasswordTabProps> = ({ setMessage }) => 
 
   const changePasswordMutation = useMutation({
     mutationFn: (data: any) => UserService.changePassword(data),
-    onSuccess: () => {
-      setMessage({ text: t('profile.password.successMsg'), type: 'success' });
-      setPasswords({ oldPassword: '', newPassword: '', confirmPassword: '' });
+    onSuccess: async () => {
+      // Backend thu hồi mọi phiên, kể cả phiên này. Đưa thẳng về trang đăng nhập
+      // thay vì để khách bị đẩy ra bất ngờ khi access token hết hạn sau 15 phút.
+      await Swal.fire({
+        icon: 'success',
+        title: t('profile.password.successMsg'),
+        text: t('profile.password.signInAgain'),
+        confirmButtonColor: 'var(--primary)',
+      });
+      useAuthStore.getState().logout();
+      navigate('/login');
     },
     onError: (error: any) => {
       setMessage({ text: error.response?.data?.message || t('profile.password.errorMsg'), type: 'error' });

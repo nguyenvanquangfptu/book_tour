@@ -11,7 +11,9 @@ public interface UserService {
     List<UserResponse> getAllUsers();
     UserResponse getUserById(Long id);
     UserResponse getMyProfile(Long userId);
+    /** Khach tu sua ho so. Doi email phai kem mat khau hien tai. */
     UserResponse updateProfile(Long userId, UpdateProfileRequest request);
+    UserResponse updateProfileByAdmin(Long userId, UpdateProfileRequest request);
     void changePassword(Long userId, ChangePasswordRequest request);
 
     UserResponse updateAvatar(Long userId, String avatarUrl);

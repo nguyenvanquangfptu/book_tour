@@ -34,8 +34,12 @@ public class RefreshToken {
         LOGOUT,
         /** Token da tieu lai duoc dung lan nua -> ca family bi thu hoi. */
         REUSE_DETECTED,
-        /** Doi mat khau: moi phien cu deu phai dang nhap lai. */
-        PASSWORD_RESET
+        /** Dat lai mat khau bang ma OTP: moi phien cu deu phai dang nhap lai. */
+        PASSWORD_RESET,
+        /** Tu doi mat khau trong trang ca nhan - cung ly do nhu tren. */
+        PASSWORD_CHANGE,
+        /** Admin xoa tai khoan. */
+        ACCOUNT_DELETED
     }
 
     @Id

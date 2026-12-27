@@ -18,6 +18,7 @@ const UserInfoTab: React.FC<UserInfoTabProps> = ({ initialProfile, setMessage })
   const queryClient = useQueryClient();
   const [profile, setProfile] = useState({ fullName: '', email: '', phone: '', avatar: '' });
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
 
   useEffect(() => {
     if (initialProfile) {
@@ -34,6 +35,7 @@ const UserInfoTab: React.FC<UserInfoTabProps> = ({ initialProfile, setMessage })
     mutationFn: (data: any) => UserService.updateProfile(data),
     onSuccess: () => {
       setMessage({ text: t('profile.userInfo.successMsg'), type: 'success' });
+      setCurrentPassword('');
       queryClient.invalidateQueries({ queryKey: ['profile'] });
     },
     onError: (error: any) => {
@@ -82,12 +84,14 @@ const UserInfoTab: React.FC<UserInfoTabProps> = ({ initialProfile, setMessage })
 
   const handleProfileSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    updateProfileMutation.mutate(profile);
+    updateProfileMutation.mutate({ ...profile, currentPassword: isEmailChanged ? currentPassword : undefined });
   };
 
   const isEmailInvalid = profile.email.length > 0 && !isValidEmail(profile.email);
   const isPhoneInvalid = profile.phone.length > 0 && !/^(0|\+84)[0-9]{9}$/.test(profile.phone);
   const isFormInvalid = isEmailInvalid || isPhoneInvalid;
+  // Email là nơi nhận mã khôi phục mật khẩu, nên backend đòi mật khẩu khi đổi.
+  const isEmailChanged = !!initialProfile && profile.email.toLowerCase() !== (initialProfile.email || '').toLowerCase();
 
   return (
     <div>
@@ -114,6 +118,13 @@ const UserInfoTab: React.FC<UserInfoTabProps> = ({ initialProfile, setMessage })
           <input type="email" className="input-field" value={profile.email} onChange={e => setProfile({...profile, email: e.target.value})} autoComplete="off" required />
           {isEmailInvalid && <span className="field-error">Vui lòng nhập email hợp lệ (vd: abc@gmail.com).</span>}
         </div>
+        {isEmailChanged && (
+          <div className="input-group">
+            <label className="input-label" htmlFor="profile-current-password">{t('profile.password.currentPass')}</label>
+            <input id="profile-current-password" type="password" className="input-field" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} autoComplete="current-password" required />
+            <span className="profile-field-note">{t('profile.userInfo.emailNeedsPassword')}</span>
+          </div>
+        )}
         <div className="input-group">
           <label className="input-label">{t('profile.userInfo.phone')}</label>
           <input type="text" className="input-field" value={profile.phone} onChange={e => setProfile({...profile, phone: e.target.value})} pattern="^(0|\+84)[0-9]{9}$" title="Vui lòng nhập đúng số điện thoại Việt Nam" autoComplete="off" required />

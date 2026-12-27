@@ -40,6 +40,12 @@ class UserServiceImplTest {
     @Mock
     private AuditLogRepository auditLogRepository;
 
+    @Mock
+    private myproject.booking_tour.repository.BookingRepository bookingRepository;
+
+    @Mock
+    private myproject.booking_tour.service.RefreshTokenService refreshTokenService;
+
     @InjectMocks
     private UserServiceImpl userService;
 
@@ -220,6 +226,92 @@ class UserServiceImplTest {
         when(userRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () -> userService.deleteUser(99L));
+        verify(userRepository, never()).delete(any());
+    }
+
+    // ---------- phien dang nhap, email, anh dai dien, xoa tai khoan
+
+    @Test
+    void changePassword_ShouldEndEverySession() {
+        ChangePasswordRequest request = new ChangePasswordRequest("oldPass", "NewPass123", "NewPass123");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
+        when(passwordEncoder.matches("oldPass", "encodedOldPassword")).thenReturn(true);
+
+        userService.changePassword(1L, request);
+
+        verify(refreshTokenService).revokeAllSessions(1L,
+                myproject.booking_tour.entity.RefreshToken.RevocationReason.PASSWORD_CHANGE);
+    }
+
+    private UpdateProfileRequest moveTo(String email, String currentPassword) {
+        UpdateProfileRequest request = new UpdateProfileRequest();
+        request.setFullName("Test User");
+        request.setEmail(email);
+        request.setCurrentPassword(currentPassword);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
+        return request;
+    }
+
+    /** Doi email la doi noi nhan ma khoi phuc - tuc la doi chu tai khoan. */
+    @Test
+    void updateProfile_ShouldRefuseANewEmail_WithoutTheCurrentPassword() {
+        UpdateProfileRequest missing = moveTo("new@gmail.com", null);
+        assertThrows(BadRequestException.class, () -> userService.updateProfile(1L, missing));
+
+        UpdateProfileRequest wrong = moveTo("new@gmail.com", "sai");
+        assertThrows(BadRequestException.class, () -> userService.updateProfile(1L, wrong));
+
+        assertEquals("test@gmail.com", mockUser.getEmail());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void updateProfile_ShouldAcceptANewEmail_WithTheCurrentPassword() {
+        UpdateProfileRequest request = moveTo("new@gmail.com", "dung");
+        when(passwordEncoder.matches("dung", "encodedOldPassword")).thenReturn(true);
+
+        userService.updateProfile(1L, request);
+
+        assertEquals("new@gmail.com", mockUser.getEmail());
+    }
+
+    @Test
+    void updateProfileByAdmin_ShouldNotNeedTheCustomersPassword() {
+        userService.updateProfileByAdmin(1L, moveTo("new@gmail.com", null));
+
+        assertEquals("new@gmail.com", mockUser.getEmail());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.NullSource
+    @org.junit.jupiter.params.provider.ValueSource(strings = {
+            "", "http://res.cloudinary.com/demo/image/upload/a.jpg", "https://evil.example/a.jpg",
+            "https://res.cloudinary.com/someone-else/a.jpg", "https://res.cloudinary.com.evil.example/demo/a.jpg",
+            "javascript:alert(1)"})
+    void updateAvatar_ShouldOnlyAcceptOurOwnImageStore(String url) {
+        org.springframework.test.util.ReflectionTestUtils.setField(userService, "cloudinaryCloudName", "demo");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
+
+        assertThrows(BadRequestException.class, () -> userService.updateAvatar(1L, url));
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void updateAvatar_ShouldAcceptAnUploadedImage() {
+        org.springframework.test.util.ReflectionTestUtils.setField(userService, "cloudinaryCloudName", "demo");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
+
+        userService.updateAvatar(1L, "https://res.cloudinary.com/demo/image/upload/a.jpg");
+
+        assertEquals("https://res.cloudinary.com/demo/image/upload/a.jpg", mockUser.getAvatar());
+    }
+
+    @Test
+    void deleteUser_ShouldRefuse_WhileBookingsAreUnfinished() {
+        when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
+        when(bookingRepository.countUnfinishedByUserId(org.mockito.ArgumentMatchers.eq(1L), any())).thenReturn(2L);
+
+        assertThrows(BadRequestException.class, () -> userService.deleteUser(1L));
         verify(userRepository, never()).delete(any());
     }
 }

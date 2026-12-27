@@ -356,7 +356,8 @@
       "saveBtn": "Lưu Thay Đổi",
       "savingBtn": "Đang lưu...",
       "successMsg": "Cập nhật thông tin thành công!",
-      "errorMsg": "Cập nhật thông tin thất bại."
+      "errorMsg": "Cập nhật thông tin thất bại.",
+      "emailNeedsPassword": "Nhập mật khẩu hiện tại để xác nhận đổi email."
     },
     "password": {
       "title": "Đổi mật khẩu",
@@ -367,7 +368,8 @@
       "updatingBtn": "Đang cập nhật...",
       "notMatch": "Mật khẩu mới không khớp.",
       "successMsg": "Đổi mật khẩu thành công!",
-      "errorMsg": "Đổi mật khẩu thất bại. Vui lòng kiểm tra lại mật khẩu hiện tại."
+      "errorMsg": "Đổi mật khẩu thất bại. Vui lòng kiểm tra lại mật khẩu hiện tại.",
+      "signInAgain": "Mọi thiết bị đã được đăng xuất. Vui lòng đăng nhập lại bằng mật khẩu mới."
     },
     "billing": {
       "title": "Thanh toán & Hóa đơn",
