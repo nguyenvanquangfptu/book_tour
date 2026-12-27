@@ -50,6 +50,17 @@ Nếu dùng đăng nhập Google, thêm `http://localhost:5173` vào *Authorized
 
 PayOS không gọi webhook được tới `localhost`. Trạng thái thanh toán được cập nhật khi trình duyệt quay về trang kết quả, hoặc bởi lượt đối soát chạy 30 phút một lần.
 
+#### Dữ liệu mẫu (tùy chọn)
+
+Database mới chưa có tour nào. Sau khi backend đã chạy lần đầu, nạp 12 tour kèm lịch khởi hành 90 ngày tới và 2 mã giảm giá:
+
+```bash
+docker cp scripts/sample-data.sql booktour-db:/tmp/sample-data.sql
+docker exec booktour-db psql -v ON_ERROR_STOP=1 -U postgres -d booktour_db -f /tmp/sample-data.sql
+```
+
+Khởi động lại backend sau khi nạp, vì danh sách bộ lọc được nhớ tạm tối đa 1 giờ. Chạy lại file không tạo trùng, chỉ thêm những ngày khởi hành còn thiếu.
+
 ### 3. Frontend (cổng 5173)
 
 ```bash
