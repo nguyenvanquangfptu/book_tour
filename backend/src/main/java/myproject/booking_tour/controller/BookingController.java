@@ -6,6 +6,7 @@ import myproject.booking_tour.dto.request.BookingRequest;
 import myproject.booking_tour.dto.response.ApiResponse;
 import myproject.booking_tour.dto.response.BookingResponse;
 import myproject.booking_tour.service.BookingService;
+import myproject.booking_tour.security.SecurityUtil;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,33 +19,25 @@ public class BookingController {
 
     private final BookingService bookingService;
 
-    private Long getAuthenticatedUserId() {
-        org.springframework.security.core.Authentication authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof myproject.booking_tour.security.CustomUserDetails) {
-            return ((myproject.booking_tour.security.CustomUserDetails) authentication.getPrincipal()).getUser().getId();
-        }
-        throw new myproject.booking_tour.exception.BadRequestException("User is not authenticated");
-    }
-
     // --- Customer APIs ---
 
     @PostMapping
     public ResponseEntity<ApiResponse<BookingResponse>> createBooking(@Valid @RequestBody BookingRequest request) {
-        Long userId = getAuthenticatedUserId();
+        Long userId = SecurityUtil.requireCurrentUserId();
         BookingResponse response = bookingService.createBooking(request, userId);
         return ResponseEntity.ok(new ApiResponse<>(true, "Booking created successfully!", response));
     }
 
     @GetMapping("/my-bookings")
     public ResponseEntity<ApiResponse<List<BookingResponse>>> getMyBookings() {
-        Long userId = getAuthenticatedUserId();
+        Long userId = SecurityUtil.requireCurrentUserId();
         List<BookingResponse> list = bookingService.getMyBookings(userId);
         return ResponseEntity.ok(new ApiResponse<>(true, "My bookings retrieved successfully!", list));
     }
 
     @PutMapping("/{id}/cancel")
     public ResponseEntity<ApiResponse<BookingResponse>> cancelBooking(@PathVariable Long id) {
-        Long userId = getAuthenticatedUserId();
+        Long userId = SecurityUtil.requireCurrentUserId();
         BookingResponse response = bookingService.cancelBooking(id, userId);
         return ResponseEntity.ok(new ApiResponse<>(true, "Booking cancelled successfully!", response));
     }
