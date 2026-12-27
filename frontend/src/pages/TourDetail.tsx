@@ -12,7 +12,7 @@ import api from '../api/axiosConfig';
 import DeparturePicker from '../components/DeparturePicker';
 import { DepartureService } from '../services/DepartureService';
 import { formatPrice } from '../utils/formatPrice';
-import { formatDate } from '../utils/formatDate';
+import { formatDate, formatDateOnly } from '../utils/formatDate';
 import { useTranslation } from 'react-i18next';
 import '../styles/tourDetail.css';
 
@@ -347,7 +347,7 @@ const TourDetail: React.FC = () => {
                           )}
                           <div>
                             <h4>{review.fullName || 'Khách hàng'}</h4>
-                            <time>{new Date(review.createdAt || Date.now()).toLocaleDateString('vi-VN')}</time>
+                            <time>{review.createdAt && formatDateOnly(review.createdAt)}</time>
                           </div>
                           <span className="tour-review__stars" role="img" aria-label={`${review.rating}/5`}>
                             {[1, 2, 3, 4, 5].map(star => <FaStar key={star} className={star <= review.rating ? 'star-on' : 'star-off'} />)}
