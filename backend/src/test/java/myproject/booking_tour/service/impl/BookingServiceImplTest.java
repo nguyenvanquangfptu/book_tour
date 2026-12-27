@@ -249,9 +249,13 @@ class BookingServiceImplTest {
      * Dung mot voucher phan tram, tra ve gia cuoi cung ma khach phai tra.
      */
     private BigDecimal priceWithPercentageVoucher(double percentage, BigDecimal maxDiscount) {
+        return priceWithPercentageVoucher(percentage, maxDiscount, BigDecimal.valueOf(1_000_000));
+    }
+
+    private BigDecimal priceWithPercentageVoucher(double percentage, BigDecimal maxDiscount, BigDecimal unitPrice) {
         LocalDate travelDate = LocalDate.now().plusDays(7);
         mockTour.setDuration("1 ngày");
-        mockTour.setPrice(BigDecimal.valueOf(1_000_000));
+        mockTour.setPrice(unitPrice);
 
         myproject.booking_tour.entity.Voucher voucher = new myproject.booking_tour.entity.Voucher();
         voucher.setId(5L);
@@ -265,11 +269,11 @@ class BookingServiceImplTest {
         request.setTourId(10L);
         request.setTravelDate(travelDate);
         request.setNumberOfPeople(2);
-        request.setVoucherId(5L);
+        request.setVoucherCode(" SALE ");
 
         when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
         when(tourRepository.findById(10L)).thenReturn(Optional.of(mockTour));
-        when(voucherRepository.findById(5L)).thenReturn(Optional.of(voucher));
+        when(voucherRepository.findByCode("SALE")).thenReturn(Optional.of(voucher));
         when(tourScheduleRepository.insertIfAbsent(anyLong(), any(LocalDate.class), anyInt())).thenReturn(1);
         when(tourScheduleRepository.deductSlots(anyLong(), any(LocalDate.class), anyInt())).thenReturn(1);
         when(tourScheduleRepository.findFirstByTourIdAndDepartureDate(10L, travelDate))
@@ -463,6 +467,16 @@ class BookingServiceImplTest {
         }
         verify(tourScheduleRepository, never()).deductSlots(eq(10L), eq(travelDate.plusDays(7)), eq(2));
     }
+
+    /** 7% cua 1.999.999 la 139.999,93 - PayOS khong thu duoc phan le. */
+    @Test
+    void createBooking_ShouldRoundPercentageDiscountToAWholeAmount() {
+        // Hai khach x 999.999,5 = 1.999.999
+        BigDecimal price = priceWithPercentageVoucher(7, BigDecimal.ZERO, new BigDecimal("999999.5"));
+
+        assertEquals(new BigDecimal("1859999"), price);
+    }
+
     @Test
     void createBooking_ShouldRememberTheTourAsItWasSold() {
         mockTour.setTitle("Đà Nẵng 3 ngày");

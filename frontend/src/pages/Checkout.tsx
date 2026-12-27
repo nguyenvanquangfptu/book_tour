@@ -38,7 +38,7 @@ const Checkout: React.FC = () => {
   const [voucherCode, setVoucherCode] = useState('');
   const [discountAmount, setDiscountAmount] = useState(0);
   const [voucherMessage, setVoucherMessage] = useState('');
-  const [appliedVoucherId, setAppliedVoucherId] = useState<number | null>(null);
+  const [appliedVoucherCode, setAppliedVoucherCode] = useState('');
 
   // Nếu truy cập trực tiếp trang checkout mà không có data từ Tour Detail
   if (!state) {
@@ -64,7 +64,7 @@ const Checkout: React.FC = () => {
       if (!voucher || !voucher.isActive) {
         setVoucherMessage(t('checkout.voucherInvalid'));
         setDiscountAmount(0);
-        setAppliedVoucherId(null);
+        setAppliedVoucherCode('');
         return;
       }
       
@@ -72,25 +72,25 @@ const Checkout: React.FC = () => {
       if (voucher.validFrom && now < new Date(voucher.validFrom)) {
         setVoucherMessage(t('checkout.voucherNotStarted'));
         setDiscountAmount(0);
-        setAppliedVoucherId(null);
+        setAppliedVoucherCode('');
         return;
       }
       if (voucher.validUntil && now > new Date(voucher.validUntil)) {
         setVoucherMessage(t('checkout.voucherExpired'));
         setDiscountAmount(0);
-        setAppliedVoucherId(null);
+        setAppliedVoucherCode('');
         return;
       }
       if (voucher.usageLimit && voucher.usedCount >= voucher.usageLimit) {
         setVoucherMessage(t('checkout.voucherLimitReached'));
         setDiscountAmount(0);
-        setAppliedVoucherId(null);
+        setAppliedVoucherCode('');
         return;
       }
       if (state.totalPrice < (voucher.minOrderValue || 0)) {
         setVoucherMessage(t('checkout.voucherMinOrder', { min: formatPrice(voucher.minOrderValue) }));
         setDiscountAmount(0);
-        setAppliedVoucherId(null);
+        setAppliedVoucherCode('');
         return;
       }
       
@@ -98,7 +98,8 @@ const Checkout: React.FC = () => {
       if (voucher.discountAmount) {
         discount = voucher.discountAmount;
       } else if (voucher.discountPercentage) {
-        discount = state.totalPrice * (voucher.discountPercentage / 100);
+        // Làm tròn giống BookingServiceImpl, để số tiền ở đây đúng bằng số tiền bị thu.
+        discount = Math.round(state.totalPrice * voucher.discountPercentage / 100);
         // maxDiscount > 0 mới là một mức trần; 0 hoặc bỏ trống nghĩa là không
         // chặn trần. Viết thẳng điều kiện thay vì dựa vào falsy của JavaScript,
         // để chỗ này khớp có chủ đích với backend chứ không phải tình cờ.
@@ -108,12 +109,12 @@ const Checkout: React.FC = () => {
       }
       
       setDiscountAmount(discount);
-      setAppliedVoucherId(voucher.id);
+      setAppliedVoucherCode(voucher.code);
       setVoucherMessage(t('checkout.voucherSuccess'));
     } catch (error) {
       setVoucherMessage(t('checkout.voucherNotFound'));
       setDiscountAmount(0);
-      setAppliedVoucherId(null);
+      setAppliedVoucherCode('');
     }
   };
 
@@ -136,8 +137,8 @@ const Checkout: React.FC = () => {
         note: formData.note
       };
       
-      if (appliedVoucherId) {
-        bookingRequest.voucherId = appliedVoucherId;
+      if (appliedVoucherCode) {
+        bookingRequest.voucherCode = appliedVoucherCode;
       }
 
       const bookingResponse = await BookingService.createBooking(bookingRequest);
@@ -302,7 +303,7 @@ const Checkout: React.FC = () => {
             )}
             <div className="price-row total">
               <span>{t('checkout.totalPayment')}</span>
-              <span className="total-amount">{formatPrice(Math.max(0, state.totalPrice - discountAmount))}</span>
+              <span className="total-amount">{formatPrice(Math.max(0, Math.round(state.totalPrice - discountAmount)))}</span>
             </div>
 
             <button type="submit" form="checkout-form" className="btn btn-cta btn-block" disabled={loading || isFormInvalid}>

@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -173,11 +174,14 @@ public class BookingServiceImpl implements BookingService {
     }
 
     private BigDecimal applyVoucherAndCalculatePrice(BookingRequest request, Booking booking, BigDecimal totalPrice) {
-        if (request.getVoucherId() == null) {
-            return totalPrice;
+        if (request.getVoucherCode() == null || request.getVoucherCode().isBlank()) {
+            return toWholeAmount(totalPrice);
         }
 
-        myproject.booking_tour.entity.Voucher voucher = voucherRepository.findById(request.getVoucherId())
+        // Tra theo MA chu khong theo id. Id la so tuan tu nen doan duoc: truoc
+        // day ai cung dung duoc moi voucher dang hoat dong, ke ca ma chi phat
+        // rieng cho mot nhom khach, ma khong can biet ma.
+        myproject.booking_tour.entity.Voucher voucher = voucherRepository.findByCode(request.getVoucherCode().trim())
                 .orElseThrow(() -> new BadRequestException("Voucher không tồn tại"));
         
         if (voucher.getIsActive() == null || !voucher.getIsActive()) {
@@ -200,7 +204,11 @@ public class BookingServiceImpl implements BookingService {
         if (voucher.getDiscountAmount() != null && voucher.getDiscountAmount().compareTo(BigDecimal.ZERO) > 0) {
             discountAmount = voucher.getDiscountAmount();
         } else if (voucher.getDiscountPercentage() != null && voucher.getDiscountPercentage() > 0) {
-            discountAmount = totalPrice.multiply(BigDecimal.valueOf(voucher.getDiscountPercentage() / 100.0));
+            // Lam tron tien giam ve so nguyen, giong het trang thanh toan
+            // (Checkout.tsx) - hai ben lech nhau thi khach thay mot gia, bi tinh
+            // mot gia khac.
+            discountAmount = totalPrice.multiply(BigDecimal.valueOf(voucher.getDiscountPercentage()))
+                    .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
             // maxDiscount = 0 nghia la KHONG chan tran, khong phai "giam toi da
             // 0 dong". O nhap nay trong form admin mac dinh la 0 va so 0 van
             // thoa required cua HTML, nen phan lon voucher phan tram duoc tao ra
@@ -216,7 +224,7 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        BigDecimal finalPrice = totalPrice.subtract(discountAmount);
+        BigDecimal finalPrice = toWholeAmount(totalPrice.subtract(discountAmount));
         if (finalPrice.compareTo(BigDecimal.ZERO) < 0) {
             finalPrice = BigDecimal.ZERO;
         }
@@ -226,6 +234,11 @@ public class BookingServiceImpl implements BookingService {
         booking.setVoucher(voucher);
 
         return finalPrice;
+    }
+
+    /** PayOS chi thu duoc so nguyen, nen gia cua don cung phai la so nguyen. */
+    private static BigDecimal toWholeAmount(BigDecimal amount) {
+        return amount.setScale(0, RoundingMode.HALF_UP);
     }
 
     private void sendBookingEmails(Booking savedBooking, Tour tour) {
