@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { FaPhoneAlt, FaEnvelope, FaMapMarkerAlt } from 'react-icons/fa';
+import axios from 'axios';
 import Swal from 'sweetalert2';
 import api from '../api/axiosConfig';
 import { useTranslation } from 'react-i18next';
@@ -35,7 +36,7 @@ const ContactPage: React.FC = () => {
       Swal.fire({
         icon: 'error',
         title: t('contact.errorTitle'),
-        text: t('contact.errorText'),
+        text: t(axios.isAxiosError(error) && error.response?.status === 429 ? 'contact.tooManyText' : 'contact.errorText'),
         confirmButtonColor: '#ef4444'
       });
     } finally {

@@ -136,6 +136,7 @@
     "successText": "Your message has been sent successfully!",
     "errorTitle": "Error!",
     "errorText": "An error occurred. Please try again later.",
+    "tooManyText": "You have sent too many messages. Please try again later.",
     "pageTitle": "Contact Us",
     "contactInfo": "Contact Information",
     "officeAddress": "Office Address",

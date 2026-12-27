@@ -136,6 +136,7 @@
     "successText": "Tin nhắn của bạn đã được gửi thành công!",
     "errorTitle": "Lỗi!",
     "errorText": "Đã có lỗi xảy ra. Vui lòng thử lại sau.",
+    "tooManyText": "Bạn đã gửi quá nhiều tin nhắn. Vui lòng thử lại sau.",
     "pageTitle": "Liên Hệ Với Chúng Tôi",
     "contactInfo": "Thông Tin Liên Hệ",
     "officeAddress": "Địa chỉ văn phòng",

@@ -163,4 +163,98 @@ class RateLimitingFilterTest {
         verify(filterChain, times(10)).doFilter(request, response);
         verify(response, times(1)).setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
     }
+
+    private int allowedOutOf(int attempts, String method, String uri) throws Exception {
+        int allowed = 0;
+        for (int i = 0; i < attempts; i++) {
+            var req = new org.springframework.mock.web.MockHttpServletRequest(method, uri);
+            req.setRemoteAddr("203.0.113.9");
+            var res = new org.springframework.mock.web.MockHttpServletResponse();
+            rateLimitingFilter.doFilterInternal(req, res, new org.springframework.mock.web.MockFilterChain());
+            if (res.getStatus() == 200) {
+                allowed++;
+            } else {
+                org.junit.jupiter.api.Assertions.assertEquals(429, res.getStatus());
+            }
+        }
+        return allowed;
+    }
+
+    @Test
+    void contactForm_ShouldAllowFivePerMinute_WithoutLimitingAnythingElse() throws Exception {
+        withoutTrustedProxies();
+
+        org.junit.jupiter.api.Assertions.assertEquals(5, allowedOutOf(8, "POST", "/api/contacts"));
+
+        // Het luot gui form van xem tour, va quan tri van doc duoc tin nhan.
+        org.junit.jupiter.api.Assertions.assertEquals(10, allowedOutOf(10, "GET", "/api/tours/search"));
+        org.junit.jupiter.api.Assertions.assertEquals(10, allowedOutOf(10, "GET", "/api/contacts"));
+    }
+
+    @Test
+    void contactForm_ShouldAnswerInVietnamese_WhenBlocked() throws Exception {
+        withoutTrustedProxies();
+        allowedOutOf(5, "POST", "/api/contacts");
+        var req = new org.springframework.mock.web.MockHttpServletRequest("POST", "/api/contacts");
+        req.setRemoteAddr("203.0.113.9");
+        var res = new org.springframework.mock.web.MockHttpServletResponse();
+
+        rateLimitingFilter.doFilterInternal(req, res, new org.springframework.mock.web.MockFilterChain());
+
+        org.junit.jupiter.api.Assertions.assertTrue(res.getContentAsString().contains("Bạn đã gửi quá nhiều tin nhắn"));
+    }
+
+    /** Nghi du lau de gioi han theo phut day lai thi gioi han theo ngay van con. */
+    @Test
+    void contactForm_ShouldKeepTheDailyLimit_AfterIdleBucketsAreCleaned() throws Exception {
+        withoutTrustedProxies();
+        allowedOutOf(5, "POST", "/api/contacts");
+        var buckets = (java.util.Map<?, ?>) ReflectionTestUtils.getField(rateLimitingFilter, "contactBuckets");
+        var lastSeen = (java.util.concurrent.atomic.AtomicLong)
+                ReflectionTestUtils.getField(buckets.values().iterator().next(), "lastSeenEpochSecond");
+
+        lastSeen.set(java.time.Instant.now().minus(java.time.Duration.ofHours(23)).getEpochSecond());
+        rateLimitingFilter.evictIdleBuckets();
+        org.junit.jupiter.api.Assertions.assertEquals(1, buckets.size());
+
+        lastSeen.set(java.time.Instant.now().minus(java.time.Duration.ofHours(25)).getEpochSecond());
+        rateLimitingFilter.evictIdleBuckets();
+        org.junit.jupiter.api.Assertions.assertEquals(0, buckets.size());
+    }
+
+    /** Spring MVC khop duong dan DA giai ma: ma hoa mot chu cai khong duoc phep lach gioi han. */
+    @Test
+    void encodedPath_ShouldNotBypassTheLimits() throws Exception {
+        withoutTrustedProxies();
+
+        org.junit.jupiter.api.Assertions.assertEquals(10,
+                allowedOutOf(6, "POST", "/api/auth/login") + allowedOutOf(6, "POST", "/%61pi/%61uth/login"));
+        org.junit.jupiter.api.Assertions.assertEquals(5,
+                allowedOutOf(3, "POST", "/api/contacts") + allowedOutOf(5, "POST", "/api/%63ontacts"));
+    }
+
+    /** Kien nhan gui 5 tin moi phut suot ca ngay van chi duoc 20 tin. */
+    @Test
+    void contactBucket_ShouldAllowTwentyPerDay() {
+        var now = new java.util.concurrent.atomic.AtomicLong(java.time.Duration.ofDays(1).toNanos());
+        var bucket = RateLimitingFilter.createNewContactBucket(new io.github.bucket4j.TimeMeter() {
+            @Override public long currentTimeNanos() { return now.get(); }
+            @Override public boolean isWallClockBased() { return false; }
+        });
+
+        int firstDay = 0;
+        for (int minute = 0; minute < 24 * 60 - 1; minute++) {
+            int thisMinute = 0;
+            while (bucket.tryConsume(1)) {
+                thisMinute++;
+            }
+            org.junit.jupiter.api.Assertions.assertTrue(thisMinute <= 5);
+            firstDay += thisMinute;
+            now.addAndGet(java.time.Duration.ofMinutes(1).toNanos());
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(20, firstDay);
+
+        now.addAndGet(java.time.Duration.ofMinutes(1).toNanos());
+        org.junit.jupiter.api.Assertions.assertTrue(bucket.tryConsume(1));
+    }
 }
