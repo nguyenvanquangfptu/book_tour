@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Có tin nhắn liên hệ mới</title>
+</head>
+<body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+    <div style="max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 5px;">
+        <h2 style="color: #0056b3; text-align: center;">Có Tin Nhắn Liên Hệ Mới</h2>
+        <p>Xin chào <strong>Quản trị viên</strong>,</p>
+        <p>Khách vừa gửi tin nhắn từ trang Liên hệ:</p>
+
+        <!-- Khách tự gõ mọi ô dưới đây: chỉ dùng th:text, không dùng th:utext. -->
+        <table style="width: 100%; border-collapse: collapse; margin-top: 20px;">
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee; white-space: nowrap; vertical-align: top;"><strong>Họ tên:</strong></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;" th:text="${fullName}">...</td>
+            </tr>
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee; white-space: nowrap; vertical-align: top;"><strong>Email:</strong></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;" th:text="${email}">...</td>
+            </tr>
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee; white-space: nowrap; vertical-align: top;"><strong>Chủ đề:</strong></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee;" th:text="${subject}">...</td>
+            </tr>
+            <tr>
+                <td style="padding: 10px; border-bottom: 1px solid #eee; white-space: nowrap; vertical-align: top;"><strong>Nội dung:</strong></td>
+                <td style="padding: 10px; border-bottom: 1px solid #eee; white-space: pre-line;" th:text="${message}">...</td>
+            </tr>
+        </table>
+
+        <p style="margin-top: 20px;">Để trả lời khách, hãy soạn thư mới tới địa chỉ email ở trên. Trả lời trực tiếp thư này sẽ không tới khách.</p>
+        <p>Trân trọng,<br>Hệ thống tự động Booking Tour</p>
+    </div>
+</body>
+</html>

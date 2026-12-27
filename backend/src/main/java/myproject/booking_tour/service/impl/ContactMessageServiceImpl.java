@@ -6,6 +6,7 @@ import myproject.booking_tour.dto.response.ContactMessageResponse;
 import myproject.booking_tour.entity.ContactMessage;
 import myproject.booking_tour.repository.ContactMessageRepository;
 import myproject.booking_tour.service.ContactMessageService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import myproject.booking_tour.service.EmailService;
 
@@ -21,6 +22,9 @@ public class ContactMessageServiceImpl implements ContactMessageService {
 
     private final ContactMessageRepository contactMessageRepository;
     private final EmailService emailService;
+
+    @Value("${app.admin.email}")
+    private String adminEmail;
 
     @Override
     public ContactMessageResponse createMessage(ContactMessageRequest request) {
@@ -48,8 +52,28 @@ public class ContactMessageServiceImpl implements ContactMessageService {
         } catch (Exception e) {
             log.error("Khong gui duoc email phan hoi lien he: {}", e.getMessage());
         }
+        notifyAdmin(savedMessage);
 
         return mapToResponse(savedMessage);
+    }
+
+    /**
+     * Chuyen noi dung khach viet toi hop thu quan tri. Khac thu tu dong o tren,
+     * dia chi nhan la cua chinh minh nen mang theo chu khach go la an toan: mau
+     * thu dung th:text nen HTML bi vo hieu, va tieu de chi co ma so.
+     */
+    private void notifyAdmin(ContactMessage message) {
+        try {
+            Map<String, Object> templateModel = new HashMap<>();
+            templateModel.put("fullName", message.getFullName());
+            templateModel.put("email", message.getEmail());
+            templateModel.put("subject", message.getSubject());
+            templateModel.put("message", message.getMessage());
+            emailService.sendMessageUsingThymeleafTemplate(adminEmail,
+                    "Có tin nhắn liên hệ mới - #" + message.getId(), "admin-contact-notification", templateModel);
+        } catch (Exception e) {
+            log.error("Khong gui duoc email bao tin nhan lien he #{}: {}", message.getId(), e.getMessage());
+        }
     }
 
     @Override

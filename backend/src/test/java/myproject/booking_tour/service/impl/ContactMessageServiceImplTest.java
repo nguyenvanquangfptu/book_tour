@@ -38,6 +38,7 @@ class ContactMessageServiceImplTest {
 
     @BeforeEach
     void setUp() {
+        org.springframework.test.util.ReflectionTestUtils.setField(contactMessageService, "adminEmail", "admin@example.com");
         mockMessage = ContactMessage.builder()
                 .id(1L)
                 .fullName("John Doe")
@@ -98,6 +99,42 @@ class ContactMessageServiceImplTest {
         assertTrue(model.getValue().values().stream()
                         .noneMatch(v -> String.valueOf(v).contains("lua-dao")),
                 model.getValue().toString());
+    }
+
+    @Test
+    void createMessage_ShouldForwardTheMessageToTheAdmin() {
+        ContactMessageRequest request = new ContactMessageRequest();
+        request.setEmail("john@example.com");
+        when(contactMessageRepository.save(any(ContactMessage.class))).thenReturn(mockMessage);
+
+        contactMessageService.createMessage(request);
+
+        verify(emailService).sendMessageUsingThymeleafTemplate(
+                "admin@example.com",
+                "Có tin nhắn liên hệ mới - #1",
+                "admin-contact-notification",
+                java.util.Map.of("fullName", "John Doe", "email", "john@example.com",
+                        "subject", "Support needed", "message", "I have a question."));
+    }
+
+    /** Khach go HTML vao form thi quan tri phai thay dung chu do, khong phai lien ket. */
+    @Test
+    void adminNotification_ShouldEscapeWhatTheSenderTyped() {
+        org.thymeleaf.templateresolver.ClassLoaderTemplateResolver resolver =
+                new org.thymeleaf.templateresolver.ClassLoaderTemplateResolver();
+        resolver.setPrefix("templates/");
+        resolver.setSuffix(".html");
+        resolver.setCharacterEncoding("UTF-8");
+        org.thymeleaf.spring6.SpringTemplateEngine engine = new org.thymeleaf.spring6.SpringTemplateEngine();
+        engine.setTemplateResolver(resolver);
+
+        String html = engine.process("email/admin-contact-notification", new org.thymeleaf.context.Context(null,
+                java.util.Map.of("fullName", "Nguyễn Văn A", "email", "a@example.com",
+                        "subject", "Hỏi tour", "message", "<a href='http://lua-dao.example'>bam</a>")));
+
+        assertTrue(html.contains("Nguyễn Văn A") && html.contains("Hỏi tour"), html);
+        assertTrue(html.contains("&lt;a href="), html);
+        assertFalse(html.contains("<a href="), html);
     }
 
     @Test
