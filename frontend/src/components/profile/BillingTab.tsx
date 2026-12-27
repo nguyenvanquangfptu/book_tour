@@ -1,6 +1,7 @@
 import React from 'react';
 import { FaFileInvoiceDollar, FaDownload } from 'react-icons/fa';
 import { formatPrice } from '../../utils/formatPrice';
+import { formatDateOnly } from '../../utils/formatDate';
 import { useTranslation } from 'react-i18next';
 
 interface BillingTabProps {
@@ -28,7 +29,7 @@ const BillingTab: React.FC<BillingTabProps> = ({ bookings, triggerPrint, isGener
             <div key={idx} className="booking-row">
               <div>
                 <h3>{t('profile.billing.transactionId')} #{booking.id}</h3>
-                <p>{t('profile.billing.date')}: {new Date(booking.bookingDate).toLocaleDateString('vi-VN')}</p>
+                <p>{t('profile.billing.date')}: {formatDateOnly(booking.bookingDate)}</p>
                 <p><strong>{formatPrice(booking.totalPrice)}</strong></p>
               </div>
               <div className="booking-row__side">

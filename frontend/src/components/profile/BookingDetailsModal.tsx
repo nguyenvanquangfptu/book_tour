@@ -2,7 +2,7 @@ import React from 'react';
 import { FaFileInvoiceDollar, FaMap, FaMapMarkerAlt, FaCalendarAlt, FaUsers, FaIdCard, FaUser, FaPhone, FaEnvelope, FaStickyNote, FaCheckCircle, FaMoneyBillWave } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { formatPrice } from '../../utils/formatPrice';
-import { formatTrip } from '../../utils/formatDate';
+import { formatDateTime, formatTrip } from '../../utils/formatDate';
 import { useTranslation } from 'react-i18next';
 
 interface BookingDetailsModalProps {
@@ -29,7 +29,7 @@ const BookingDetailsModal: React.FC<BookingDetailsModalProps> = ({ selectedBooki
             </div>
             <div>
               <h2 style={{ color: '#fff', margin: 0, fontSize: '1.5rem', fontWeight: '700' }}>{t('profile.bookingModal.title')} #{selectedBooking.id}</h2>
-              <p style={{ color: '#d6eadf', margin: '5px 0 0 0', fontSize: '0.9rem' }}>{t('profile.bookingHistory.date')}: {new Date(selectedBooking.bookingDate).toLocaleString('vi-VN')}</p>
+              <p style={{ color: '#d6eadf', margin: '5px 0 0 0', fontSize: '0.9rem' }}>{t('profile.bookingHistory.date')}: {formatDateTime(selectedBooking.bookingDate)}</p>
             </div>
           </div>
         </div>

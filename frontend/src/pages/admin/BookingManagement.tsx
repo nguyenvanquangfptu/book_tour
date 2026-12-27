@@ -4,7 +4,7 @@ import axios from 'axios';
 import api from '../../api/axiosConfig';
 import Swal from 'sweetalert2';
 import { formatPrice } from '../../utils/formatPrice';
-import { formatTrip } from '../../utils/formatDate';
+import { formatDateOnly, formatDateTime, formatTrip } from '../../utils/formatDate';
 
 interface Booking {
   id: number;
@@ -134,7 +134,7 @@ const BookingManagement: React.FC = () => {
             {bookings.length > 0 ? bookings.map(b => (
               <tr key={b.id}>
                 <td>#{b.id}</td>
-                <td>{new Date(b.bookingDate).toLocaleDateString('vi-VN')}</td>
+                <td>{formatDateOnly(b.bookingDate)}</td>
                 <td>{b.travelDate ? new Date(b.travelDate).toLocaleDateString('vi-VN') : 'N/A'}</td>
                 <td>{b.customerName || `User #${b.userId}`}</td>
                 <td>{b.tourTitle || `Tour #${b.tourId}`}</td>
@@ -215,7 +215,7 @@ const BookingManagement: React.FC = () => {
                 </div>
                 <div>
                   <h2 style={{ color: '#fff', margin: 0, fontSize: '1.5rem', fontWeight: '700' }}>Chi Tiết Đơn Hàng #{selectedBooking.id}</h2>
-                  <p style={{ color: '#d6eadf', margin: '5px 0 0 0', fontSize: '0.9rem' }}>Đặt lúc: {new Date(selectedBooking.bookingDate).toLocaleString('vi-VN')}</p>
+                  <p style={{ color: '#d6eadf', margin: '5px 0 0 0', fontSize: '0.9rem' }}>Đặt lúc: {formatDateTime(selectedBooking.bookingDate)}</p>
                 </div>
               </div>
             </div>

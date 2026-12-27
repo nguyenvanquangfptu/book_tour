@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { FaDownload, FaStar } from 'react-icons/fa';
 import { formatPrice } from '../../utils/formatPrice';
+import { formatDateOnly } from '../../utils/formatDate';
 import { BookingService } from '../../services/BookingService';
 import api from '../../api/axiosConfig';
 import { useQueryClient } from '@tanstack/react-query';
@@ -180,7 +181,7 @@ const BookingHistoryTab: React.FC<BookingHistoryTabProps> = ({
             <div key={idx} className="booking-row">
               <div>
                 <h3>{t('profile.bookingHistory.bookingCode')}{booking.id}</h3>
-                <p>{t('profile.bookingHistory.date')}: {new Date(booking.bookingDate).toLocaleDateString('vi-VN')}</p>
+                <p>{t('profile.bookingHistory.date')}: {formatDateOnly(booking.bookingDate)}</p>
                 <p>{t('profile.bookingHistory.quantity')}: {booking.numberOfPeople} {t('profile.bookingHistory.people')}</p>
                 <p>{t('profile.bookingHistory.totalAmount')}: <strong>{formatPrice(booking.totalPrice)}</strong></p>
               </div>
