@@ -1,0 +1,123 @@
+/* Thanh tim kiem dung chung (components/SearchBar.tsx) */
+.trip-search {
+  display: flex;
+  align-items: stretch;
+  background: white;
+  border: 2px solid var(--primary);
+  border-radius: 14px;
+  box-shadow: var(--shadow-md);
+  text-align: left;
+}
+
+.trip-search__field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 10px 16px;
+  border-right: 1px solid var(--border-color);
+  cursor: text;
+}
+
+.trip-search__field--wide {
+  flex: 1.6;
+}
+
+.trip-search__field--narrow {
+  flex: 0.7;
+}
+
+.trip-search__field > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.trip-search__field input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  padding: 2px 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.trip-search__field:focus-within {
+  background: var(--primary-tint);
+}
+
+.trip-search__submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 28px;
+  border: none;
+  border-radius: 0 11px 11px 0;
+  background: var(--primary);
+  color: white;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.trip-search__submit:hover {
+  background: var(--primary-dark);
+}
+
+.trip-search__suggestions {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  min-width: 220px;
+  max-height: 260px;
+  overflow-y: auto;
+  background: white;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  box-shadow: var(--shadow-lg);
+  z-index: 20;
+}
+
+.trip-search__suggestions button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 16px;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.trip-search__suggestions button:hover {
+  background: var(--primary-tint);
+}
+
+@media (max-width: 900px) {
+  .trip-search {
+    flex-direction: column;
+  }
+
+  .trip-search__field {
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .trip-search__submit {
+    min-height: 48px;
+    border-radius: 0 0 11px 11px;
+  }
+}

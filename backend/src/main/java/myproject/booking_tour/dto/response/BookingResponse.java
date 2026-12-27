@@ -23,6 +23,7 @@ public class BookingResponse {
     private String status;
     private LocalDateTime bookingDate;
     private LocalDate travelDate;
+    private LocalDate returnDate;
     private String destination;
     private String customerEmail;
     private String customerPhone;

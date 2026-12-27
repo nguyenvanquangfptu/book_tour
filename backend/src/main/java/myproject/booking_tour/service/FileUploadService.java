@@ -39,7 +39,8 @@ public class FileUploadService {
                     "File vượt quá kích thước tối đa cho phép (" + maxFileSize.toMegabytes() + "MB)!");
         }
         String contentType = multipartFile.getContentType();
-        if (contentType == null || !ALLOWED_CONTENT_TYPES.contains(contentType.toLowerCase())) {
+        byte[] content = multipartFile.getBytes();
+        if (contentType == null || !ALLOWED_CONTENT_TYPES.contains(contentType.toLowerCase()) || !looksLikeImage(content)) {
             throw new BadRequestException("Chỉ chấp nhận file ảnh (JPEG, PNG, WEBP, GIF)!");
         }
 
@@ -49,10 +50,34 @@ public class FileUploadService {
         // anh deu khong hien. Nhung URL da luu trong database van la http, chi
         // nhung lan tai len tu day tro di moi doi.
         return cloudinary.uploader()
-                .upload(multipartFile.getBytes(),
+                .upload(content,
                         ObjectUtils.asMap("public_id", UUID.randomUUID().toString(),
                                 "folder", "booking_tour"))
                 .get("secure_url")
                 .toString();
+    }
+
+    /**
+     * Content-Type do client tu khai, nen phai nhin vao chinh noi dung file.
+     * Moi dinh dang anh mo dau bang mot chuoi byte co dinh.
+     */
+    private static boolean looksLikeImage(byte[] content) {
+        return startsWith(content, 0, 0xFF, 0xD8, 0xFF)                                    // JPEG
+                || startsWith(content, 0, 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A)     // PNG
+                || startsWith(content, 0, 'G', 'I', 'F', '8')                              // GIF87a, GIF89a
+                || (startsWith(content, 0, 'R', 'I', 'F', 'F')
+                        && startsWith(content, 8, 'W', 'E', 'B', 'P'));                    // WEBP
+    }
+
+    private static boolean startsWith(byte[] content, int offset, int... signature) {
+        if (content.length < offset + signature.length) {
+            return false;
+        }
+        for (int i = 0; i < signature.length; i++) {
+            if ((content[offset + i] & 0xFF) != signature[i]) {
+                return false;
+            }
+        }
+        return true;
     }
 }

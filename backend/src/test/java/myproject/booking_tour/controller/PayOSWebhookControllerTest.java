@@ -13,7 +13,6 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import vn.payos.PayOS;
 import vn.payos.model.v2.paymentRequests.PaymentLink;
 
 import myproject.booking_tour.exception.WebhookVerificationException;
@@ -39,9 +38,6 @@ class PayOSWebhookControllerTest {
 
     @MockBean
     private PaymentService paymentService;
-
-    @MockBean
-    private PayOS payOS;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -126,7 +122,7 @@ class PayOSWebhookControllerTest {
                         .param("orderCode", "999"))
                 .andExpect(status().isBadRequest());
 
-        Mockito.verifyNoInteractions(payOS);
+        Mockito.verify(paymentService, Mockito.never()).syncPayOSPayment(any());
     }
 
     @Test
@@ -143,7 +139,7 @@ class PayOSWebhookControllerTest {
                 // thành "Lỗi xác minh thanh toán: Bạn không có quyền...".
                 .andExpect(jsonPath("$.message").value("Bạn không có quyền xác minh đơn hàng này!"));
 
-        Mockito.verifyNoInteractions(payOS);
+        Mockito.verify(paymentService, Mockito.never()).syncPayOSPayment(any());
     }
 
     @Test
@@ -157,7 +153,7 @@ class PayOSWebhookControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Mã đơn hàng không hợp lệ."));
 
-        Mockito.verifyNoInteractions(payOS);
+        Mockito.verify(paymentService, Mockito.never()).syncPayOSPayment(any());
     }
 
     @Test
@@ -166,7 +162,7 @@ class PayOSWebhookControllerTest {
         // catch cũ biến nó thành 400 kèm nguyên văn thông báo của tầng dưới.
         authenticateCustomer(1L);
         Mockito.when(paymentService.getPaymentOwnerUserIdByOrderCode("555")).thenReturn(1L);
-        Mockito.when(payOS.paymentRequests())
+        Mockito.when(paymentService.syncPayOSPayment("555"))
                 .thenThrow(new RuntimeException("connection refused to api-merchant.payos.vn"));
 
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
@@ -175,5 +171,22 @@ class PayOSWebhookControllerTest {
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.message").value("Đã có lỗi xảy ra, vui lòng thử lại sau!"));
     }
-}
 
+    /** PaymentSuccess.tsx doc dung hai truong nay, dang chuoi. */
+    @Test
+    void verify_ShouldReportWhetherPayOSSaysPaid() throws Exception {
+        authenticateCustomer(1L);
+        Mockito.when(paymentService.getPaymentOwnerUserIdByOrderCode("100")).thenReturn(1L);
+        Mockito.when(paymentService.syncPayOSPayment("100")).thenReturn("PAID", "CANCELLED");
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/payment/payos_transfer_handler/verify").param("orderCode", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value("true"))
+                .andExpect(jsonPath("$.status").value("PAID"));
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .get("/api/payment/payos_transfer_handler/verify").param("orderCode", "100"))
+                .andExpect(jsonPath("$.success").value("false"))
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+    }
+}

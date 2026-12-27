@@ -4,9 +4,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import myproject.booking_tour.dto.request.TourRequest;
 import myproject.booking_tour.dto.response.ApiResponse;
+import myproject.booking_tour.dto.response.DepartureResponse;
 import myproject.booking_tour.dto.response.TourResponse;
 import myproject.booking_tour.dto.response.PageResponse;
 import myproject.booking_tour.dto.response.PopularDestinationResponse;
+import myproject.booking_tour.service.DepartureService;
 import myproject.booking_tour.service.TourService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,6 +21,7 @@ import java.util.List;
 public class TourController {
 
     private final TourService tourService;
+    private final DepartureService departureService;
 
 
 
@@ -46,19 +49,19 @@ public class TourController {
         return ResponseEntity.ok(new ApiResponse<>(true, "Tour details retrieved successfully!", tour));
     }
 
-    @GetMapping("/{id}/schedules")
-    public ResponseEntity<ApiResponse<Integer>> getAvailableSlots(
-            @PathVariable Long id,
-            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate date) {
-        Integer availableSlots = tourService.getAvailableSlots(id, date);
-        return ResponseEntity.ok(new ApiResponse<>(true, "Available slots retrieved successfully!", availableSlots));
+    /** Cac doan dang nhan khach cua tour. */
+    @GetMapping("/{id}/departures")
+    public ResponseEntity<ApiResponse<List<DepartureResponse>>> getDepartures(@PathVariable Long id) {
+        return ResponseEntity.ok(new ApiResponse<>(true, "Lấy lịch khởi hành thành công",
+                departureService.getOpenDepartures(id)));
     }
 
     @GetMapping("/search")
     public ResponseEntity<ApiResponse<PageResponse<TourResponse>>> searchAndFilterTours(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String destination,
-            @RequestParam(required = false) Integer durationDays,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate departFrom,
+            @RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate returnBy,
             @RequestParam(required = false) Integer guests,
             @RequestParam(required = false) java.math.BigDecimal minPrice,
             @RequestParam(required = false) java.math.BigDecimal maxPrice,
@@ -70,7 +73,7 @@ public class TourController {
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "ASC") String sortDir
     ) {
-        myproject.booking_tour.dto.response.PageResponse<TourResponse> response = tourService.searchAndFilterTours(keyword, destination, durationDays, guests, minPrice, maxPrice, status, tourTypes, transports, page, size, sortBy, sortDir);
+        myproject.booking_tour.dto.response.PageResponse<TourResponse> response = tourService.searchAndFilterTours(keyword, destination, departFrom, returnBy, guests, minPrice, maxPrice, status, tourTypes, transports, page, size, sortBy, sortDir);
         return ResponseEntity.ok(new ApiResponse<>(true, "Tours retrieved successfully!", response));
     }
 

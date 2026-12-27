@@ -11,7 +11,10 @@ export interface Tour {
   destination: string;
   tourType: string;
   transport: string;
-  duration: number;
+  duration: string;
+  durationDays: number;
+  /** Ngày khởi hành gần nhất còn chỗ, null khi chưa mở lịch hoặc đã kín. */
+  nextDeparture: string | null;
   maxPeople: number;
   rating?: number;
   reviewCount?: number;
@@ -30,7 +33,9 @@ export interface FetchToursParams {
   size?: number;
   keyword?: string;
   destination?: string;
-  durationDays?: number;
+  /** Đi từ ngày này trở đi, về không muộn hơn returnBy (yyyy-MM-dd). */
+  departFrom?: string;
+  returnBy?: string;
   guests?: number;
   tourType?: string;
   transport?: string;
@@ -47,7 +52,8 @@ export const fetchTours = async (params: FetchToursParams): Promise<ToursRespons
   if (params.size !== undefined) queryParams.append('size', params.size.toString());
   if (params.keyword) queryParams.append('keyword', params.keyword);
   if (params.destination) queryParams.append('destination', params.destination);
-  if (params.durationDays) queryParams.append('durationDays', params.durationDays.toString());
+  if (params.departFrom) queryParams.append('departFrom', params.departFrom);
+  if (params.returnBy) queryParams.append('returnBy', params.returnBy);
   if (params.guests) queryParams.append('guests', params.guests.toString());
   if (params.tourType) queryParams.append('tourTypes', params.tourType);
   if (params.transport) queryParams.append('transports', params.transport);

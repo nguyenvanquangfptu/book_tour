@@ -3,6 +3,7 @@ package myproject.booking_tour.security;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.Refill;
+import io.github.bucket4j.TimeMeter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,8 +13,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.UriUtils;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
@@ -37,8 +40,12 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     /** Bucket khong duoc cham toi lau hon khoang nay se bi don. */
     private static final Duration IDLE_BEFORE_EVICTION = Duration.ofMinutes(30);
 
+    /** Don som hon mot ngay thi nghi nua tieng la gioi han theo ngay lai day. */
+    private static final Duration CONTACT_IDLE_BEFORE_EVICTION = Duration.ofDays(1);
+
     private final Map<String, TrackedBucket> authBuckets = new ConcurrentHashMap<>();
     private final Map<String, TrackedBucket> apiBuckets = new ConcurrentHashMap<>();
+    private final Map<String, TrackedBucket> contactBuckets = new ConcurrentHashMap<>();
 
     /**
      * Dia chi cua cac proxy dat truoc ung dung (nginx, load balancer...), phan
@@ -69,6 +76,23 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     private Bucket createNewApiBucket() {
         Bandwidth limit = Bandwidth.classic(100, Refill.greedy(100, Duration.ofMinutes(1)));
         return Bucket.builder().addLimit(limit).build();
+    }
+
+    /**
+     * Form lien he khong can dang nhap va moi lan gui ton 2 email, trong khi goi
+     * Brevo mien phi chi co 300 email moi ngay cho CA he thong. Khong siet thi
+     * mot IP lam can han muc trong vai phut, va khach that khong con nhan duoc ma
+     * quen mat khau hay xac nhan don.
+     *
+     * Dung intervally chu khong dung greedy: greedy tra luot lai dan dan nen
+     * ngay dau tien gui duoc gan 40 tin chu khong phai 20.
+     */
+    static Bucket createNewContactBucket(TimeMeter clock) {
+        return Bucket.builder()
+                .withCustomTimePrecision(clock)
+                .addLimit(Bandwidth.classic(5, Refill.intervally(5, Duration.ofMinutes(1))))
+                .addLimit(Bandwidth.classic(20, Refill.intervally(20, Duration.ofDays(1))))
+                .build();
     }
 
     /**
@@ -112,12 +136,17 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         long cutoff = Instant.now().minus(IDLE_BEFORE_EVICTION).getEpochSecond();
         authBuckets.values().removeIf(b -> b.lastSeenEpochSecond().get() < cutoff);
         apiBuckets.values().removeIf(b -> b.lastSeenEpochSecond().get() < cutoff);
+        long contactCutoff = Instant.now().minus(CONTACT_IDLE_BEFORE_EVICTION).getEpochSecond();
+        contactBuckets.values().removeIf(b -> b.lastSeenEpochSecond().get() < contactCutoff);
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        String path = request.getRequestURI();
+        // Giai ma truoc khi so khop: getRequestURI() tra ve chuoi tho con Spring
+        // MVC khop duong dan da giai ma, nen /api/%61uth/login van dang nhap duoc
+        // ma khong tinh vao gioi han dang nhap.
+        String path = UriUtils.decode(request.getRequestURI(), StandardCharsets.UTF_8);
         
         // Skip rate limiting for static resources if any
         if (!path.startsWith("/api/")) {
@@ -133,6 +162,21 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         }
 
         String clientIP = getClientIP(request);
+
+        if ("POST".equals(request.getMethod()) && path.equals("/api/contacts")) {
+            TrackedBucket contact = contactBuckets.computeIfAbsent(clientIP, k -> new TrackedBucket(
+                    createNewContactBucket(TimeMeter.SYSTEM_MILLISECONDS),
+                    new java.util.concurrent.atomic.AtomicLong(Instant.now().getEpochSecond())));
+            contact.touch();
+            if (!contact.bucket().tryConsume(1)) {
+                response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
+                response.setContentType("application/json");
+                response.setCharacterEncoding("UTF-8");
+                response.getWriter().write("{\"success\":false,\"message\":\"Bạn đã gửi quá nhiều tin nhắn. Vui lòng thử lại sau.\",\"data\":null}");
+                return;
+            }
+        }
+
         Map<String, TrackedBucket> buckets = path.startsWith("/api/auth/") ? authBuckets : apiBuckets;
         boolean isAuthPath = buckets == authBuckets;
 

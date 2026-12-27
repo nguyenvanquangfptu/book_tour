@@ -28,6 +28,7 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthFilter;
     private final CustomUserDetailsService userDetailsService;
     private final myproject.booking_tour.security.RestAuthenticationEntryPoint authenticationEntryPoint;
+    private final myproject.booking_tour.security.RestAccessDeniedHandler accessDeniedHandler;
 
     @Value("${frontend.url}")
     private String frontendUrl;
@@ -97,8 +98,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/vouchers/code/**").hasAnyRole("CUSTOMER", "ADMIN")
                 .requestMatchers("/api/vouchers/**").hasRole("ADMIN")
 
-                // Admin Dashboard Endpoints
-                .requestMatchers("/api/admin/dashboard/**").hasRole("ADMIN")
+                // Moi endpoint quan tri: dashboard, lich khoi hanh
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
                 // Contact Message Endpoints
                 .requestMatchers(HttpMethod.POST, "/api/contacts").permitAll()
@@ -106,6 +107,9 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/contacts/**").hasRole("ADMIN")
 
                 // Upload Endpoints
+                // Tai nhieu anh chi trang quan ly tour dung - PHAI dung truoc dong
+                // "/api/upload/**". Khach chi can tai mot anh dai dien.
+                .requestMatchers("/api/upload/multiple").hasRole("ADMIN")
                 .requestMatchers("/api/upload/**").hasAnyRole("CUSTOMER", "ADMIN")
 
                 // Wishlist Endpoints - luon gan voi tai khoan dang dang nhap
@@ -116,7 +120,10 @@ public class SecurityConfig {
             )
             // 401 cho "chua dang nhap" thay vi 403 mac dinh. Frontend dua vao
             // dung ma nay de biet luc nao can goi /api/auth/refresh.
-            .exceptionHandling(ex -> ex.authenticationEntryPoint(authenticationEntryPoint))
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint(authenticationEntryPoint)
+                .accessDeniedHandler(accessDeniedHandler)
+            )
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
@@ -148,7 +155,10 @@ public class SecurityConfig {
     public org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource() {
         org.springframework.web.cors.CorsConfiguration configuration = new org.springframework.web.cors.CorsConfiguration();
         // Tách chuỗi URL bằng dấu phẩy để hỗ trợ nhiều domain
-        configuration.setAllowedOrigins(java.util.Arrays.asList(frontendUrl.split(",")));
+        configuration.setAllowedOrigins(java.util.Arrays.stream(frontendUrl.split(","))
+                .map(String::trim)
+                .filter(origin -> !origin.isEmpty())
+                .toList());
         configuration.setAllowedMethods(java.util.List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(java.util.List.of("*"));
         configuration.setAllowCredentials(true);

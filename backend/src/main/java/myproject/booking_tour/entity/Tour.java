@@ -44,17 +44,22 @@ public class Tour {
     @Column(name = "image_url")
     private String imageUrl;
 
-    @org.hibernate.annotations.Type(io.hypersistence.utils.hibernate.type.json.JsonType.class)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private List<String> images = new java.util.ArrayList<>();
 
 
 
+    /** Suc chua mac dinh khi mo mot doan moi. Moi doan giu suc chua rieng cua no. */
     @Column(name = "max_people")
     private Integer maxPeople;
 
-    @Column(name = "available_slots")
-    private Integer availableSlots;
+    /**
+     * So ngay tour keo dai, dung de tinh ngay ve. Cot "duration" o tren la chu
+     * hien cho khach ("3 ngày 2 đêm"), khong dung de tinh toan.
+     */
+    @Column(name = "duration_days", nullable = false)
+    private Integer durationDays = 1;
 
     @Column(length = 50)
     private String status;
@@ -114,11 +119,11 @@ public class Tour {
     )
     private java.util.List<Utility> utilities = new java.util.ArrayList<>();
 
-    @org.hibernate.annotations.Type(io.hypersistence.utils.hibernate.type.json.JsonType.class)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private java.util.List<String> highlights = new java.util.ArrayList<>();
 
-    @org.hibernate.annotations.Type(io.hypersistence.utils.hibernate.type.json.JsonType.class)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     private java.util.List<TourItinerary> itinerary = new java.util.ArrayList<>();
 

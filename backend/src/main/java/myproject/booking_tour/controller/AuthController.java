@@ -2,6 +2,8 @@ package myproject.booking_tour.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import myproject.booking_tour.dto.request.LoginRequest;
 import myproject.booking_tour.dto.request.RegisterRequest;
@@ -84,7 +86,8 @@ public class AuthController {
     }
 
     @PostMapping("/forgot-password")
-    public ResponseEntity<ApiResponse<Void>> forgotPassword(@RequestParam String email) {
+    public ResponseEntity<ApiResponse<Void>> forgotPassword(
+            @RequestParam @NotBlank(message = "Vui lòng nhập email.") @Email(message = "Email không hợp lệ.") String email) {
         authService.forgotPassword(email);
         return ResponseEntity.ok(new ApiResponse<>(true, "Password reset token sent to email if it exists.", null));
     }

@@ -2,7 +2,6 @@ package myproject.booking_tour.service.impl;
 
 import myproject.booking_tour.dto.request.TourRequest;
 import myproject.booking_tour.dto.response.PageResponse;
-import myproject.booking_tour.dto.response.PageResponse;
 import myproject.booking_tour.dto.response.TourResponse;
 import myproject.booking_tour.dto.response.PopularDestinationResponse;
 import myproject.booking_tour.entity.Accommodation;
@@ -32,7 +31,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -138,7 +136,7 @@ public class TourServiceImpl implements TourService {
 
     @Override
     @Transactional(readOnly = true)
-    public PageResponse<TourResponse> searchAndFilterTours(String keyword, String destination, Integer durationDays, Integer guests, BigDecimal minPrice, BigDecimal maxPrice, String status, List<String> tourTypes, List<String> transports, int page, int size, String sortBy, String sortDir) {
+    public PageResponse<TourResponse> searchAndFilterTours(String keyword, String destination, java.time.LocalDate departFrom, java.time.LocalDate returnBy, Integer guests, BigDecimal minPrice, BigDecimal maxPrice, String status, List<String> tourTypes, List<String> transports, int page, int size, String sortBy, String sortDir) {
         if (!myproject.booking_tour.security.SecurityUtil.isAdmin()) {
             status = "ACTIVE";
         }
@@ -156,9 +154,10 @@ public class TourServiceImpl implements TourService {
                         myproject.booking_tour.utils.PageableUtils.safePage(page),
                         myproject.booking_tour.utils.PageableUtils.safeSize(size),
                         sort);
-        org.springframework.data.jpa.domain.Specification<Tour> spec = myproject.booking_tour.repository.specification.TourSpecification.filterTours(keyword, destination, durationDays, guests, minPrice, maxPrice, status, tourTypes, transports);
+        org.springframework.data.jpa.domain.Specification<Tour> spec = myproject.booking_tour.repository.specification.TourSpecification.filterTours(keyword, destination, departFrom, returnBy, guests, minPrice, maxPrice, status, tourTypes, transports);
         org.springframework.data.domain.Page<Tour> tours = tourRepository.findAll(spec, pageable);
         List<TourResponse> content = tours.getContent().stream().map(tourMapper::toResponse).collect(Collectors.toList());
+        fillNextDepartures(content);
         return PageResponse.<TourResponse>builder()
                 .pageNumber(tours.getNumber())
                 .pageSize(tours.getSize())
@@ -167,6 +166,21 @@ public class TourServiceImpl implements TourService {
                 .isLast(tours.isLast())
                 .content(content)
                 .build();
+    }
+
+    /** Mot cau truy van cho ca trang ket qua, khong hoi rieng tung tour. */
+    private void fillNextDepartures(List<TourResponse> tours) {
+        if (tours.isEmpty()) {
+            return;
+        }
+        java.util.Map<Long, java.time.LocalDate> nextByTour = tourScheduleRepository
+                .findNextDepartures(tours.stream().map(TourResponse::getId).toList(),
+                        myproject.booking_tour.service.DepartureService.earliestBookableDate())
+                .stream()
+                .collect(Collectors.toMap(
+                        myproject.booking_tour.repository.TourScheduleRepository.NextDeparture::getTourId,
+                        myproject.booking_tour.repository.TourScheduleRepository.NextDeparture::getDepartureDate));
+        tours.forEach(tour -> tour.setNextDeparture(nextByTour.get(tour.getId())));
     }
 
     @Override
@@ -190,10 +204,6 @@ public class TourServiceImpl implements TourService {
         if (request.getUtilityIds() != null && !request.getUtilityIds().isEmpty()) {
             java.util.List<Utility> utilities = utilityRepository.findAllById(request.getUtilityIds());
             tour.setUtilities(utilities);
-        }
-
-        if (tour.getAvailableSlots() == null) {
-            tour.setAvailableSlots(tour.getMaxPeople() != null ? tour.getMaxPeople() : 0);
         }
 
         if (tour.getStatus() == null || tour.getStatus().trim().isEmpty()) {
@@ -242,9 +252,12 @@ public class TourServiceImpl implements TourService {
         
         tour.setPrice(request.getPrice());
         tour.setDuration(request.getDuration());
+        tour.setDurationDays(request.getDurationDays());
         tour.setImageUrl(request.getImageUrl());
         tour.setImages(request.getImages());
 
+        // Chi la suc chua mac dinh cho doan MO SAU NAY. Doan da mo doi suc chua o
+        // muc "Lich khoi hanh" (DepartureService.updateDeparture).
         tour.setMaxPeople(request.getMaxPeople());
         tour.setTourType(request.getTourType());
         tour.setTransport(request.getTransport());
@@ -269,21 +282,6 @@ public class TourServiceImpl implements TourService {
                 return item;
             }).collect(Collectors.toList());
             tour.getItinerary().addAll(newItinerary);
-        }
-
-        // Only update availableSlots if explicitly provided, otherwise preserve existing or calculate
-        if (request.getAvailableSlots() != null) {
-            if (tour.getAvailableSlots() != null && !tour.getAvailableSlots().equals(request.getAvailableSlots())) {
-                myproject.booking_tour.entity.AuditLog log = new myproject.booking_tour.entity.AuditLog();
-                log.setEntityName("Tour");
-                log.setEntityId(tour.getId());
-                log.setAction("UPDATE_AVAILABLE_SLOTS");
-                log.setOldValue(String.valueOf(tour.getAvailableSlots()));
-                log.setNewValue(String.valueOf(request.getAvailableSlots()));
-                log.setUserId(myproject.booking_tour.security.SecurityUtil.getCurrentUserId());
-                auditLogRepository.save(log);
-            }
-            tour.setAvailableSlots(request.getAvailableSlots());
         }
 
         // Thieu status trong payload thi GIU NGUYEN trang thai dang co, khong
@@ -332,7 +330,13 @@ public class TourServiceImpl implements TourService {
     public void deleteTour(Long id) {
         Tour tour = tourRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Tour not found with id: " + id));
-        
+
+        long unfinished = bookingRepository.countUnfinishedByTourId(id, java.time.LocalDate.now());
+        if (unfinished > 0) {
+            throw new myproject.booking_tour.exception.BadRequestException("Tour này còn " + unfinished
+                    + " đơn chưa hoàn tất nên không thể xóa. Hãy chuyển tour sang \"Bản nháp\" để ngừng bán.");
+        }
+
         myproject.booking_tour.entity.AuditLog log = new myproject.booking_tour.entity.AuditLog();
         log.setEntityName("Tour");
         log.setEntityId(tour.getId());
@@ -360,34 +364,6 @@ public class TourServiceImpl implements TourService {
     @org.springframework.cache.annotation.CacheEvict(value = {"tourOptions", "popularDestinations"}, allEntries = true)
     public void restoreTour(Long id) {
         tourRepository.restoreTour(id);
-    }
-
-    /**
-     * So cho con trong THAT SU cho mot ngay khoi hanh: so nho nhat tren moi ngay
-     * tour dien ra, dung nhu cach BookingServiceImpl tru cho luc dat.
-     */
-    @Override
-    @Transactional(readOnly = true)
-    public Integer getAvailableSlots(Long id, java.time.LocalDate date) {
-        if (date == null) return 0;
-        Tour tour = tourRepository.findById(id).orElse(null);
-        if (tour == null) return 0;
-        
-        int days = myproject.booking_tour.utils.TourDurationUtils.parseDays(tour.getDuration());
-        int defaultSlots = tour.getAvailableSlots() != null ? tour.getAvailableSlots() : (tour.getMaxPeople() != null ? tour.getMaxPeople() : 0);
-        int minAvailable = defaultSlots;
-
-        for (int i = 0; i < days; i++) {
-            java.time.LocalDate checkDate = date.plusDays(i);
-            int availableOnDate = tourScheduleRepository.findFirstByTourIdAndDepartureDate(id, checkDate)
-                    .map(myproject.booking_tour.entity.TourSchedule::getAvailableSlots)
-                    .orElse(defaultSlots);
-            if (availableOnDate < minAvailable) {
-                minAvailable = availableOnDate;
-            }
-        }
-        
-        return minAvailable;
     }
 
     @Override

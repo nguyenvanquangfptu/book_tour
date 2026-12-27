@@ -1,6 +1,5 @@
 package myproject.booking_tour.service.impl;
 
-import jakarta.mail.MessagingException;
 import myproject.booking_tour.service.EmailService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -26,7 +25,19 @@ import lombok.extern.slf4j.Slf4j;
 public class EmailServiceImpl implements EmailService {
 
     private final SpringTemplateEngine templateEngine;
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate = new RestTemplate(requestFactory());
+
+    /**
+     * Khong co timeout thi mot lan Brevo treo giu luon mot luong cua
+     * taskExecutor. Pool chi co 10 luong: 10 email treo la he thong ngung gui
+     * mail, ke ca ma khoi phuc mat khau.
+     */
+    private static org.springframework.http.client.SimpleClientHttpRequestFactory requestFactory() {
+        var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(java.time.Duration.ofSeconds(5));
+        factory.setReadTimeout(java.time.Duration.ofSeconds(10));
+        return factory;
+    }
 
     @Value("${brevo.api.key:}")
     private String brevoApiKey;
@@ -45,7 +56,7 @@ public class EmailServiceImpl implements EmailService {
 
     @Async("taskExecutor")
     @Override
-    public void sendMessageUsingThymeleafTemplate(String to, String subject, String templateName, Map<String, Object> templateModel) throws MessagingException {
+    public void sendMessageUsingThymeleafTemplate(String to, String subject, String templateName, Map<String, Object> templateModel) {
         Context thymeleafContext = new Context();
         thymeleafContext.setVariables(templateModel);
         

@@ -21,6 +21,8 @@ import java.util.stream.Collectors;
 @Service
 public class CartService {
 
+    private static final String NOT_ON_SALE = "Tour này hiện không nhận đặt chỗ.";
+
     @Autowired
     private CartRepository cartRepository;
 
@@ -34,12 +36,16 @@ public class CartService {
     private UserRepository userRepository;
 
     @Autowired
-    private TourService tourService;
+    private DepartureService departureService;
 
-    @Transactional
+    /**
+     * Chi doc, khong tao gio. Ngay sau lan dang nhap dau tien frontend tai gio
+     * hai lan cung luc: ca hai deu thay chua co gio, cung INSERT, va mot lan bi
+     * 409 vi moi tai khoan chi co mot gio.
+     */
+    @Transactional(readOnly = true)
     public CartResponse getCartForUser(Long userId) {
-        Cart cart = getOrCreateCart(userId);
-        return mapToCartResponse(cart);
+        return mapToCartResponse(cartRepository.findByUserId(userId).orElseGet(Cart::new));
     }
 
     @Transactional
@@ -60,6 +66,13 @@ public class CartService {
                 .orElseThrow(() -> new myproject.booking_tour.exception.ResourceNotFoundException(
                         "Tour not found with id: " + request.getTourId()));
 
+        // Cung dieu kien voi luc dat that (BookingServiceImpl.createBooking).
+        // Thieu chot nay thi khach bo duoc tour da ngung ban vao gio, dien het
+        // thong tin roi moi bi tu choi o buoc cuoi.
+        if (!"ACTIVE".equals(tour.getStatus())) {
+            throw new myproject.booking_tour.exception.BadRequestException(NOT_ON_SALE);
+        }
+
         Optional<CartItem> existingItem = cart.getItems().stream()
                 .filter(item -> item.getTour().getId().equals(tour.getId()) && item.getStartDate().equals(request.getStartDate()))
                 .findFirst();
@@ -69,15 +82,10 @@ public class CartService {
             totalGuests += existingItem.get().getGuests();
         }
 
-        // Cung mot phep tinh voi trang chi tiet tour va voi luc dat that. Truoc
-        // day gio hang chi xem dong lich cua NGAY KHOI HANH: tour 3 ngay ma ngay
-        // thu hai da kin van vao gio duoc, roi den luc thanh toan moi bi tu choi.
-        int availableSlots = tourService.getAvailableSlots(tour.getId(), request.getStartDate());
-
-        if (totalGuests > availableSlots) {
-            throw new myproject.booking_tour.exception.BadRequestException(
-                    "Ngày khởi hành này không đủ chỗ cho " + totalGuests + " khách, chỉ còn "
-                            + availableSlots + " chỗ trống.");
+        // Cung mot phep kiem tra voi luc dat that, tinh ca so khach da co trong gio.
+        String problem = departureService.problemWith(tour.getId(), request.getStartDate(), totalGuests);
+        if (problem != null) {
+            throw new myproject.booking_tour.exception.BadRequestException(problem);
         }
 
         if (existingItem.isPresent()) {
@@ -125,7 +133,14 @@ public class CartService {
     private CartResponse mapToCartResponse(Cart cart) {
         CartResponse response = new CartResponse();
         response.setId(cart.getId());
-        response.setItems(cart.getItems().stream().map(this::mapToCartItemResponse).collect(Collectors.toList()));
+        // Bo qua mon co tour da bi xoa mem. Truoc day chi mot mon nhu vay la ca gio
+        // hang tra ve 500, va khach khong mo duoc gio de bo no ra.
+        java.util.Set<Long> existingTourIds = tourRepository
+                .findAllById(cart.getItems().stream().map(item -> item.getTour().getId()).distinct().toList())
+                .stream().map(Tour::getId).collect(Collectors.toSet());
+        response.setItems(cart.getItems().stream()
+                .filter(item -> existingTourIds.contains(item.getTour().getId()))
+                .map(this::mapToCartItemResponse).collect(Collectors.toList()));
         return response;
     }
 
@@ -138,6 +153,12 @@ public class CartService {
         response.setImageUrl(item.getTour().getImageUrl());
         response.setGuests(item.getGuests());
         response.setStartDate(item.getStartDate());
+        response.setReturnDate(DepartureService.returnDate(item.getStartDate(), item.getTour().getDurationDays()));
+        // Mon nam trong gio nhieu ngay: doan co the da dong, het cho hoac qua han
+        // dat tu luc khach bo vao. Bao ngay o gio, khong doi den buoc cuoi.
+        response.setUnavailableReason(!"ACTIVE".equals(item.getTour().getStatus())
+                ? NOT_ON_SALE
+                : departureService.problemWith(item.getTour().getId(), item.getStartDate(), item.getGuests()));
         return response;
     }
 }

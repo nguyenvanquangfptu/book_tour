@@ -10,7 +10,9 @@
     "wishlist": "Yêu thích",
     "logout": "Đăng xuất",
     "login": "Đăng nhập",
-    "signup": "Đăng ký"
+    "signup": "Đăng ký",
+    "cart": "Giỏ hàng",
+    "menu": "Menu"
   },
   "home": {
     "heroTitle": "Khám Phá Việt Nam Qua Những Chuyến Đi Tuyệt Vời",
@@ -29,9 +31,7 @@
     "viewAllTours": "Xem Tất Cả Tour",
     "testimonials": "Khách Hàng Nói Gì",
     "realExperiences": "Những trải nghiệm thực tế từ khách hàng của chúng tôi",
-    "fallbackReview1": "Một trải nghiệm tuyệt vời! Hướng dẫn viên rất am hiểu và phong cảnh Vịnh Hạ Long thật ngoạn mục. Rất đáng để thử!",
-    "fallbackReview2": "Dịch vụ 5 sao tuyệt vời. Mọi thứ từ đưa đón, khách sạn đến ăn uống đều được chuẩn bị chu đáo. BookingTour làm việc rất chuyên nghiệp.",
-    "fallbackReview3": "Gia đình tôi đã có một kỳ nghỉ tuyệt vời nhất ở Phú Quốc. Quá trình đặt tour diễn ra suôn sẻ và đội ngũ hỗ trợ rất nhiệt tình."
+    "searchTitle": "Bạn muốn đi đâu?"
   },
   "footer": {
     "desc": "Khám phá Việt Nam với những chuyến đi tuyệt vời của chúng tôi. Chúng tôi mang đến trải nghiệm tốt nhất cho hành trình du lịch của bạn với dịch vụ hàng đầu và mức giá hợp lý.",
@@ -49,7 +49,7 @@
     "newsletter": "Bản tin",
     "emailPlaceholder": "Địa chỉ email của bạn",
     "subscribe": "Đăng ký",
-    "copyright": "BookingTour. Bảo lưu mọi quyền. Được thiết kế với ❤️ tại Việt Nam."
+    "copyright": "BookTour. Bảo lưu mọi quyền. Được thiết kế với ❤️ tại Việt Nam."
   },
   "auth": {
     "loginTitle": "Chào mừng trở lại!",
@@ -111,11 +111,11 @@
   "about": {
     "title": "Về Chúng Tôi",
     "journeyTitle": "Hành trình mang đến những trải nghiệm tuyệt vời",
-    "desc1": "BookingTour được thành lập với sứ mệnh mang đến cho khách hàng những chuyến đi không chỉ là du lịch, mà còn là những trải nghiệm văn hóa, khám phá bản thân và tận hưởng cuộc sống một cách trọn vẹn nhất.",
+    "desc1": "BookTour được thành lập với sứ mệnh mang đến cho khách hàng những chuyến đi không chỉ là du lịch, mà còn là những trải nghiệm văn hóa, khám phá bản thân và tận hưởng cuộc sống một cách trọn vẹn nhất.",
     "desc2": "Với hơn 10 năm kinh nghiệm trong ngành du lịch, chúng tôi tự hào là người bạn đồng hành tin cậy của hàng nghìn du khách trên mọi nẻo đường, từ những bãi biển xanh ngắt đến những ngọn núi hùng vĩ.",
     "statsCustomers": "Khách hàng hài lòng",
     "statsDestinations": "Điểm đến tuyệt đẹp",
-    "whyChooseUs": "Tại sao chọn BookingTour?",
+    "whyChooseUs": "Tại sao chọn BookTour?",
     "bestPrice": "Giá Cả Tốt Nhất",
     "bestPriceDesc": "Cam kết mang đến cho bạn mức giá cạnh tranh và nhiều ưu đãi hấp dẫn nhất thị trường.",
     "fiveStarService": "Dịch Vụ Chuẩn 5 Sao",
@@ -136,6 +136,7 @@
     "successText": "Tin nhắn của bạn đã được gửi thành công!",
     "errorTitle": "Lỗi!",
     "errorText": "Đã có lỗi xảy ra. Vui lòng thử lại sau.",
+    "tooManyText": "Bạn đã gửi quá nhiều tin nhắn. Vui lòng thử lại sau.",
     "pageTitle": "Liên Hệ Với Chúng Tôi",
     "contactInfo": "Thông Tin Liên Hệ",
     "officeAddress": "Địa chỉ văn phòng",
@@ -165,7 +166,10 @@
     "hotel": "Khách sạn",
     "meals": "Ăn uống",
     "details": "Chi Tiết",
-    "bookNow": "Đặt Ngay"
+    "bookNow": "Đặt Ngay",
+    "noReviews": "Chưa có đánh giá",
+    "nextDeparture": "Khởi hành gần nhất {{date}}",
+    "noDeparture": "Chưa có lịch khởi hành"
   },
   "toursPage": {
     "title": "Khám Phá Các Chuyến Đi",
@@ -186,7 +190,11 @@
     "priceHighToLow": "Giá: Cao đến Thấp",
     "previous": "Trang trước",
     "next": "Trang sau",
-    "noToursFound": "Không tìm thấy tour nào phù hợp với tiêu chí của bạn."
+    "noToursFound": "Không tìm thấy tour nào phù hợp với tiêu chí của bạn.",
+    "priceFrom": "Từ",
+    "priceTo": "Đến",
+    "loadError": "Không tải được danh sách tour.",
+    "retry": "Thử lại"
   },
   "tourDetail": {
     "loading": "Đang tải dữ liệu...",
@@ -216,19 +224,12 @@
     "showAllReviews": "Xem tất cả {{count}} đánh giá",
     "noReviews": "Chưa có đánh giá nào cho tour này. Hãy là người đầu tiên trải nghiệm và đánh giá!",
     "soldOutAlert": "Tour Đã Hết Chỗ",
-    "soldOutText": "Rất tiếc, tour này hiện tại đã hết chỗ. Vui lòng chọn ngày khởi hành khác hoặc tham khảo các tour tương tự.",
-    "noDateAlert": "Lỗi",
-    "noDateText": "Vui lòng chọn ngày khởi hành",
-    "noDateCartTitle": "Chưa chọn ngày",
-    "noDateCartText": "Vui lòng chọn ngày khởi hành để thêm vào giỏ hàng",
-    "invalidDateTitle": "Ngày không hợp lệ",
-    "invalidDateText": "Ngày khởi hành phải lớn hơn ngày hiện tại. Vui lòng chọn lại.",
+    "soldOutText": "Rất tiếc, các đoàn đang mở của tour này đều đã hết chỗ. Vui lòng quay lại sau hoặc tham khảo các tour tương tự.",
+    "noDateText": "Vui lòng chọn một ngày khởi hành trong danh sách.",
     "successTitle": "Thành công!",
     "addCartSuccess": "Đã thêm tour vào giỏ hàng thành công!<br><br><b>Giỏ hàng của bạn hiện đang có {{count}} tour</b>",
-    "soldOutBadge": "Rất tiếc, chuyến này đã hết chỗ!",
-    "sellingFast": "Đang bán chạy! Chuyến này còn {{slots}} chỗ trống",
+    "sellingFast": "Đoàn này chỉ còn {{slots}} chỗ trống!",
     "soldOutGeneral": "Rất tiếc, tour này tạm thời hết chỗ!",
-    "slotsLeftGeneral": "Đang bán chạy! Hiện còn {{slots}} chỗ. Chọn ngày để xem số chỗ chính xác",
     "perPerson": "/ người",
     "departureDate": "Ngày khởi hành",
     "passengers": "Số lượng hành khách",
@@ -239,7 +240,23 @@
     "soldOutBtn": "Đã Hết Chỗ",
     "bookNow": "Đặt Tour Ngay",
     "addToCart": "Thêm Vào Giỏ Hàng",
-    "relatedTours": "Có Thể Bạn Cũng Thích"
+    "relatedTours": "Có Thể Bạn Cũng Thích",
+    "saveTour": "Lưu tour",
+    "saved": "Đã lưu",
+    "slotsForDate": "Còn {{slots}} chỗ cho đoàn này",
+    "closeGallery": "Đóng",
+    "prevPhoto": "Ảnh trước",
+    "nextPhoto": "Ảnh sau",
+    "noDateTitle": "Chưa chọn ngày",
+    "departureMonth": "Tháng khởi hành",
+    "month": "Tháng {{month}}/{{year}}",
+    "seatsLeft": "còn {{slots}} chỗ",
+    "seatsNone": "hết chỗ",
+    "nextDeparture": "Khởi hành gần nhất: {{date}}. Chọn ngày để xem số chỗ.",
+    "noDepartures": "Tour chưa có lịch khởi hành. Vui lòng quay lại sau.",
+    "noDeparturesBtn": "Chưa Nhận Đặt Chỗ",
+    "departuresLoading": "Đang tải lịch khởi hành...",
+    "departuresError": "Không tải được lịch khởi hành. Vui lòng tải lại trang."
   },
   "cartPage": {
     "yourCart": "Giỏ Hàng Của Bạn",
@@ -253,7 +270,9 @@
     "checkout": "Thanh Toán",
     "cartTotal": "Tổng cộng giỏ hàng",
     "includesAll": "Bao gồm tất cả các tour đã chọn",
-    "taxIncluded": "Đã bao gồm thuế (VAT)"
+    "taxIncluded": "Đã bao gồm thuế (VAT)",
+    "remove": "Xóa khỏi giỏ",
+    "return": "Ngày về: "
   },
   "checkout": {
     "noTourInfoTitle": "Không tìm thấy thông tin đặt tour",
@@ -296,9 +315,14 @@
     "totalPayment": "Tổng thanh toán",
     "processing": "Đang xử lý...",
     "confirmBooking": "Xác nhận Đặt Tour",
-    "adminNotice": "Hệ thống sẽ ghi nhận đơn đặt và chờ Admin duyệt trước khi thanh toán."
+    "adminNotice": "Hệ thống sẽ ghi nhận đơn đặt và chờ Admin duyệt trước khi thanh toán.",
+    "returnDate": "Ngày về:"
   },
   "payment": {
+    "redirecting": "Đang chuyển tới cổng thanh toán PayOS...",
+    "redirectErrorTitle": "Không mở được trang thanh toán",
+    "redirectError": "Không tạo được link thanh toán. Vui lòng thử lại sau.",
+    "invalidBooking": "Mã đơn không hợp lệ. Hãy kiểm tra lại đường link trong email.",
     "verifying": "Đang xác thực thanh toán...",
     "successTitle": "Thanh toán thành công!",
     "successText": "Cảm ơn bạn đã đặt tour. Giao dịch qua PayOS đã hoàn tất và hệ thống đã ghi nhận thanh toán của bạn.",
@@ -309,10 +333,11 @@
     "resultTitle": "Kết quả thanh toán",
     "verifyFail": "Xác thực thanh toán thất bại.",
     "verifyError": "Lỗi kết nối khi xác thực thanh toán.",
-    "exploreOthers": "Khám Phá Tour Khác"
+    "exploreOthers": "Khám Phá Tour Khác",
+    "unconfirmedTitle": "Chưa xác nhận được thanh toán"
   },
   "ticketTemplate": {
-    "greatTrip": "Chuyến đi tuyệt vời cùng Booking Tour",
+    "greatTrip": "Chuyến đi tuyệt vời cùng BookTour",
     "ticketCode": "MÃ VÉ",
     "passenger": "Hành Khách",
     "journey": "Tour / Hành Trình",
@@ -342,7 +367,8 @@
       "saveBtn": "Lưu Thay Đổi",
       "savingBtn": "Đang lưu...",
       "successMsg": "Cập nhật thông tin thành công!",
-      "errorMsg": "Cập nhật thông tin thất bại."
+      "errorMsg": "Cập nhật thông tin thất bại.",
+      "emailNeedsPassword": "Nhập mật khẩu hiện tại để xác nhận đổi email."
     },
     "password": {
       "title": "Đổi mật khẩu",
@@ -353,7 +379,8 @@
       "updatingBtn": "Đang cập nhật...",
       "notMatch": "Mật khẩu mới không khớp.",
       "successMsg": "Đổi mật khẩu thành công!",
-      "errorMsg": "Đổi mật khẩu thất bại. Vui lòng kiểm tra lại mật khẩu hiện tại."
+      "errorMsg": "Đổi mật khẩu thất bại. Vui lòng kiểm tra lại mật khẩu hiện tại.",
+      "signInAgain": "Mọi thiết bị đã được đăng xuất. Vui lòng đăng nhập lại bằng mật khẩu mới."
     },
     "billing": {
       "title": "Thanh toán & Hóa đơn",
@@ -435,29 +462,32 @@
       "q2": "2. Các phương thức thanh toán được chấp nhận?",
       "a2": "Chúng tôi hiện chấp nhận VNPay và chuyển khoản ngân hàng. Tất cả thanh toán được xử lý an toàn.",
       "q3": "3. Tôi có thể hủy đặt tour không?",
-      "a3": "Có, bạn có thể hủy theo Chính sách Hoàn tiền của chúng tôi. Vui lòng xem các điều khoản cụ thể của tour về thời hạn hủy."
+      "a3": "Có, bạn có thể hủy theo Chính sách Hoàn tiền của chúng tôi. Vui lòng xem các điều khoản cụ thể của tour về thời hạn hủy.",
+      "subtitle": "Tìm câu trả lời cho những câu hỏi thường gặp nhất về việc đặt tour và thanh toán."
     },
     "privacy": {
       "title": "Chính Sách Bảo Mật",
-      "intro": "Tại BookingTour, chúng tôi rất coi trọng quyền riêng tư của bạn. Chính sách bảo mật này giải thích cách chúng tôi thu thập, sử dụng, tiết lộ và bảo vệ thông tin của bạn khi bạn truy cập trang web của chúng tôi.",
+      "intro": "Tại BookTour, chúng tôi rất coi trọng quyền riêng tư của bạn. Chính sách bảo mật này giải thích cách chúng tôi thu thập, sử dụng, tiết lộ và bảo vệ thông tin của bạn khi bạn truy cập trang web của chúng tôi.",
       "h1": "Thông Tin Chúng Tôi Thu Thập",
       "p1": "Chúng tôi có thể thu thập thông tin nhận dạng cá nhân từ Người dùng bằng nhiều cách khác nhau, bao gồm nhưng không giới hạn ở khi Người dùng truy cập trang web, đăng ký trên trang, đặt hàng, và liên quan đến các hoạt động, dịch vụ, tính năng hoặc tài nguyên khác mà chúng tôi cung cấp. Người dùng có thể được yêu cầu cung cấp tên, địa chỉ email, địa chỉ, số điện thoại nếu cần.",
       "h2": "Cách Chúng Tôi Sử Dụng Thông Tin Thu Thập",
-      "p2": "BookingTour có thể thu thập và sử dụng thông tin cá nhân của Người dùng cho các mục đích sau:",
+      "p2": "BookTour có thể thu thập và sử dụng thông tin cá nhân của Người dùng cho các mục đích sau:",
       "li1": "Để cải thiện dịch vụ khách hàng",
       "li2": "Để cá nhân hóa trải nghiệm người dùng",
       "li3": "Để xử lý thanh toán",
-      "li4": "Để gửi email định kỳ về đơn hàng của họ"
+      "li4": "Để gửi email định kỳ về đơn hàng của họ",
+      "subtitle": "Chúng tôi cam kết bảo vệ thông tin cá nhân và quyền riêng tư của bạn."
     },
     "terms": {
       "title": "Điều Khoản Dịch Vụ",
-      "intro": "Chào mừng đến với BookingTour. Bằng cách truy cập trang web của chúng tôi, bạn đồng ý tuân thủ các điều khoản dịch vụ này, tất cả các luật và quy định hiện hành, và chịu trách nhiệm tuân thủ bất kỳ luật địa phương nào hiện hành.",
+      "intro": "Chào mừng đến với BookTour. Bằng cách truy cập trang web của chúng tôi, bạn đồng ý tuân thủ các điều khoản dịch vụ này, tất cả các luật và quy định hiện hành, và chịu trách nhiệm tuân thủ bất kỳ luật địa phương nào hiện hành.",
       "h1": "1. Giấy Phép Sử Dụng",
-      "p1": "Được phép tải xuống tạm thời một bản sao của các tài liệu (thông tin hoặc phần mềm) trên trang web của BookingTour chỉ để xem qua cá nhân, phi thương mại.",
+      "p1": "Được phép tải xuống tạm thời một bản sao của các tài liệu (thông tin hoặc phần mềm) trên trang web của BookTour chỉ để xem qua cá nhân, phi thương mại.",
       "h2": "2. Đặt Tour và Thanh Toán",
       "p2": "Khi bạn đặt tour, bạn đồng ý trả toàn bộ chi phí tour bao gồm mọi thuế và phí. Chúng tôi bảo lưu quyền hủy bất kỳ đơn đặt tour nào nếu không nhận được thanh toán đầy đủ.",
       "h3": "3. Sửa Đổi",
-      "p3": "BookingTour có thể sửa đổi các điều khoản dịch vụ này cho trang web của mình vào bất kỳ lúc nào mà không cần thông báo. Bằng cách sử dụng trang web này, bạn đồng ý bị ràng buộc bởi phiên bản hiện tại của các điều khoản dịch vụ này."
+      "p3": "BookTour có thể sửa đổi các điều khoản dịch vụ này cho trang web của mình vào bất kỳ lúc nào mà không cần thông báo. Bằng cách sử dụng trang web này, bạn đồng ý bị ràng buộc bởi phiên bản hiện tại của các điều khoản dịch vụ này.",
+      "subtitle": "Các điều khoản và điều kiện khi sử dụng dịch vụ của BookTour."
     },
     "refund": {
       "title": "Chính Sách Hoàn Tiền",
@@ -466,10 +496,11 @@
       "li1": "Hơn 30 ngày trước khi khởi hành: Hoàn tiền 100% (trừ phí giao dịch).",
       "li2": "Từ 15 đến 30 ngày trước khi khởi hành: Hoàn tiền 50%.",
       "li3": "Dưới 15 ngày trước khi khởi hành: Không hoàn tiền.",
-      "h2": "BookingTour Hủy",
+      "h2": "BookTour Hủy",
       "p2": "Nếu chúng tôi phải hủy một tour do thời tiết hoặc những trường hợp không lường trước được, bạn sẽ nhận được hoàn tiền đầy đủ 100% hoặc tùy chọn đổi lịch tour miễn phí.",
       "h3": "Cách Yêu Cầu Hoàn Tiền",
-      "p3": "Vui lòng liên hệ với đội ngũ hỗ trợ của chúng tôi tại vanquangqn28@gmail.com với ID đơn đặt tour của bạn và lý do hủy. Quá trình hoàn tiền mất 5-7 ngày làm việc để xử lý."
+      "p3": "Vui lòng liên hệ với đội ngũ hỗ trợ của chúng tôi tại vanquangqn28@gmail.com với ID đơn đặt tour của bạn và lý do hủy. Quá trình hoàn tiền mất 5-7 ngày làm việc để xử lý.",
+      "subtitle": "Chúng tôi luôn muốn bạn hoàn toàn hài lòng. Vui lòng xem qua chính sách hoàn tiền chi tiết."
     },
     "bookingModal": {
       "title": "Chi Tiết Đơn Đặt Tour",
@@ -505,8 +536,9 @@
   "searchBar": {
     "where": "Địa điểm",
     "searchDestinations": "Tìm điểm đến",
-    "departure": "Ngày đi",
-    "return": "Ngày về",
-    "guests": "Số khách"
+    "departure": "Đi từ ngày",
+    "return": "Về chậm nhất",
+    "guests": "Số khách",
+    "anyGuests": "Bất kỳ"
   }
 }

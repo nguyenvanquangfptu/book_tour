@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import org.hibernate.annotations.SQLDelete;
-import org.hibernate.annotations.Where;
+import org.hibernate.annotations.SQLRestriction;
 
 @Entity
 @Table(name = "vouchers")
@@ -19,7 +19,7 @@ import org.hibernate.annotations.Where;
 // voucher nao. Dieu kien version con giu dung khoa lac quan: xoa mot voucher
 // vua bi dat tour dung toi thi that bai thay vi ghi de.
 @SQLDelete(sql = "UPDATE vouchers SET is_deleted = true WHERE id = ? AND version = ?")
-@Where(clause = "is_deleted = false")
+@SQLRestriction("is_deleted = false")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -46,6 +46,8 @@ public class Voucher {
     @Column(precision = 12, scale = 2)
     private BigDecimal minOrderValue;
 
+    // Hai moc nay la gio Viet Nam, dung nhu admin nhap - khac cac cot gio khac
+    // trong database deu la UTC.
     @Column(nullable = false)
     private LocalDateTime validFrom;
 

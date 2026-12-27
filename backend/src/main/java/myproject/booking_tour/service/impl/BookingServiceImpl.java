@@ -9,49 +9,58 @@ import myproject.booking_tour.exception.BadRequestException;
 import myproject.booking_tour.exception.ResourceNotFoundException;
 import myproject.booking_tour.mapper.BookingMapper;
 import myproject.booking_tour.repository.BookingRepository;
+import myproject.booking_tour.repository.EntityLocker;
 import myproject.booking_tour.repository.TourRepository;
 import myproject.booking_tour.repository.UserRepository;
 import myproject.booking_tour.repository.VoucherRepository;
 import myproject.booking_tour.entity.TourSchedule;
-import myproject.booking_tour.repository.TourScheduleRepository;
+import myproject.booking_tour.service.BookingAutoCancelService;
 import myproject.booking_tour.service.BookingService;
-import org.springframework.beans.factory.annotation.Autowired;
+import myproject.booking_tour.service.DepartureService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.NumberFormat;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 import myproject.booking_tour.service.EmailService;
+import myproject.booking_tour.utils.ProxyIds;
 import java.util.HashMap;
 import java.util.Map;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class BookingServiceImpl implements BookingService {
 
+    private static final ZoneId VIETNAM = ZoneId.of("Asia/Ho_Chi_Minh");
+
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
     private final TourRepository tourRepository;
     private final VoucherRepository voucherRepository;
-    private final TourScheduleRepository tourScheduleRepository;
+    private final DepartureService departureService;
     private final BookingMapper bookingMapper;
     private final EmailService emailService;
+    private final EntityLocker entityLocker;
 
     @Value("${app.admin.email}")
     private String adminEmail;
 
-    /** Ngày trong thông báo lỗi hiện theo định dạng người Việt đọc quen, không phải ISO. */
-    private static final java.time.format.DateTimeFormatter DATE_FORMAT =
-            java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    @Value("${frontend.url}")
+    private String frontendUrl;
 
     @Override
     @Transactional
@@ -74,8 +83,9 @@ public class BookingServiceImpl implements BookingService {
             throw new myproject.booking_tour.exception.BadRequestException("Tour này không còn tồn tại.");
         }
 
-        // 3. Xử lý logic kiểm tra và trừ quỹ chỗ theo ngày khởi hành
-        TourSchedule departureSchedule = validateAndDeductTourSchedule(tour, request);
+        // 3. Giữ chỗ trong đoàn khởi hành ngày đó
+        TourSchedule departureSchedule = departureService.reserve(
+                tour.getId(), request.getTravelDate(), request.getNumberOfPeople());
 
         // 4. Tạo Booking
         Booking booking = new Booking();
@@ -88,6 +98,8 @@ public class BookingServiceImpl implements BookingService {
 
         // 5. Gán thông tin Booking
         booking.setTour(tour);
+        booking.setTourTitle(tour.getTitle());
+        booking.setDurationDays(tour.getDurationDays());
         booking.setNumberOfPeople(request.getNumberOfPeople());
         booking.setTotalPrice(finalPrice);
         booking.setStatus("PENDING");
@@ -111,79 +123,26 @@ public class BookingServiceImpl implements BookingService {
         return bookingMapper.toResponse(savedBooking);
     }
 
-    /**
-     * Kiem tra du cho va tru cho cho TAT CA cac ngay ma tour dien ra.
-     *
-     * Moi ngay di qua dung hai cau lenh, ca hai deu nguyen tu:
-     *
-     *   1. insertIfAbsent - tao dong lich neu ngay do chua co
-     *   2. deductSlots    - tru cho, kem dieu kien "con du cho" ngay trong
-     *                       cau UPDATE
-     *
-     * Khong con doc-sua-ghi tren entity, nen khong con cua so nao de hai
-     * request chen vao giua buoc kiem tra va buoc tru. Doi lai, so cho con lai
-     * de bao loi phai doc them mot lan - nhung chi doc tren duong THAT BAI,
-     * la duong hiem.
-     *
-     * Vong lap luon chay theo thu tu ngay tang dan, giong nhau o moi request,
-     * nen hai booking chong lan nhau khong the khoa cheo (deadlock).
-     *
-     * @return dong tour_schedules cua NGAY KHOI HANH, de booking giu duoc khoa
-     *         ngoai that toi lich khoi hanh.
-     */
-    private TourSchedule validateAndDeductTourSchedule(Tour tour, BookingRequest request) {
-        if (request.getTravelDate() == null) {
-            throw new BadRequestException("Vui lòng chọn ngày khởi hành.");
-        }
-        if (request.getTravelDate().isBefore(java.time.LocalDate.now())) {
-            throw new BadRequestException("Ngày khởi hành không được nằm trong quá khứ");
-        }
-
-        int days = myproject.booking_tour.utils.TourDurationUtils.parseDays(tour.getDuration());
-        int defaultSlots = tour.getAvailableSlots() != null ? tour.getAvailableSlots() : (tour.getMaxPeople() != null ? tour.getMaxPeople() : 0);
-        int people = request.getNumberOfPeople();
-
-        java.time.LocalDate startDate = request.getTravelDate();
-
-        for (int i = 0; i < days; i++) {
-            java.time.LocalDate checkDate = startDate.plusDays(i);
-
-            tourScheduleRepository.insertIfAbsent(tour.getId(), checkDate, defaultSlots);
-
-            if (tourScheduleRepository.deductSlots(tour.getId(), checkDate, people) == 0) {
-                // Khong tru duoc nghia la THAT SU khong du cho, khong phai tranh
-                // chap ky thuat - bao 400 kem so cho con lai de khach biet duong
-                // ma giam so nguoi.
-                int remaining = tourScheduleRepository
-                        .findFirstByTourIdAndDepartureDate(tour.getId(), checkDate)
-                        .map(TourSchedule::getAvailableSlots)
-                        .orElse(0);
-                throw new BadRequestException("Ngày " + checkDate.format(DATE_FORMAT) + " không đủ chỗ cho "
-                        + people + " khách, chỉ còn " + remaining + " chỗ trống.");
-            }
-        }
-
-        // Doc sau khi da tru: dong lich chac chan ton tai, va gia tri doc ra
-        // phan anh dung ket qua vua ghi trong cung transaction.
-        return tourScheduleRepository.findFirstByTourIdAndDepartureDate(tour.getId(), startDate)
-                .orElse(null);
-    }
-
     private BigDecimal applyVoucherAndCalculatePrice(BookingRequest request, Booking booking, BigDecimal totalPrice) {
-        if (request.getVoucherId() == null) {
-            return totalPrice;
+        if (request.getVoucherCode() == null || request.getVoucherCode().isBlank()) {
+            return toWholeAmount(totalPrice);
         }
 
-        myproject.booking_tour.entity.Voucher voucher = voucherRepository.findById(request.getVoucherId())
+        // Tra theo MA chu khong theo id. Id la so tuan tu nen doan duoc: truoc
+        // day ai cung dung duoc moi voucher dang hoat dong, ke ca ma chi phat
+        // rieng cho mot nhom khach, ma khong can biet ma.
+        myproject.booking_tour.entity.Voucher voucher = voucherRepository.findByCode(request.getVoucherCode().trim())
                 .orElseThrow(() -> new BadRequestException("Voucher không tồn tại"));
         
         if (voucher.getIsActive() == null || !voucher.getIsActive()) {
             throw new BadRequestException("Voucher đã bị vô hiệu hóa");
         }
-        if (voucher.getValidUntil() != null && LocalDateTime.now().isAfter(voucher.getValidUntil())) {
+        // Han voucher la gio Viet Nam do admin nhap, con may chu chay gio UTC.
+        LocalDateTime vietnamNow = LocalDateTime.now(VIETNAM);
+        if (voucher.getValidUntil() != null && vietnamNow.isAfter(voucher.getValidUntil())) {
             throw new BadRequestException("Voucher đã hết hạn sử dụng");
         }
-        if (voucher.getValidFrom() != null && LocalDateTime.now().isBefore(voucher.getValidFrom())) {
+        if (voucher.getValidFrom() != null && vietnamNow.isBefore(voucher.getValidFrom())) {
             throw new BadRequestException("Voucher chưa đến thời gian sử dụng");
         }
         if (voucher.getUsageLimit() != null && voucher.getUsedCount() >= voucher.getUsageLimit()) {
@@ -197,7 +156,11 @@ public class BookingServiceImpl implements BookingService {
         if (voucher.getDiscountAmount() != null && voucher.getDiscountAmount().compareTo(BigDecimal.ZERO) > 0) {
             discountAmount = voucher.getDiscountAmount();
         } else if (voucher.getDiscountPercentage() != null && voucher.getDiscountPercentage() > 0) {
-            discountAmount = totalPrice.multiply(BigDecimal.valueOf(voucher.getDiscountPercentage() / 100.0));
+            // Lam tron tien giam ve so nguyen, giong het trang thanh toan
+            // (Checkout.tsx) - hai ben lech nhau thi khach thay mot gia, bi tinh
+            // mot gia khac.
+            discountAmount = totalPrice.multiply(BigDecimal.valueOf(voucher.getDiscountPercentage()))
+                    .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
             // maxDiscount = 0 nghia la KHONG chan tran, khong phai "giam toi da
             // 0 dong". O nhap nay trong form admin mac dinh la 0 va so 0 van
             // thoa required cua HTML, nen phan lon voucher phan tram duoc tao ra
@@ -213,7 +176,7 @@ public class BookingServiceImpl implements BookingService {
             }
         }
 
-        BigDecimal finalPrice = totalPrice.subtract(discountAmount);
+        BigDecimal finalPrice = toWholeAmount(totalPrice.subtract(discountAmount));
         if (finalPrice.compareTo(BigDecimal.ZERO) < 0) {
             finalPrice = BigDecimal.ZERO;
         }
@@ -225,6 +188,40 @@ public class BookingServiceImpl implements BookingService {
         return finalPrice;
     }
 
+    /** PayOS chi thu duoc so nguyen, nen gia cua don cung phai la so nguyen. */
+    private static BigDecimal toWholeAmount(BigDecimal amount) {
+        return amount.setScale(0, RoundingMode.HALF_UP);
+    }
+
+    /** 2600.00 -> "2.600", giong cach trang web hien gia. */
+    private static String formatPrice(BigDecimal price) {
+        return NumberFormat.getIntegerInstance(Locale.of("vi", "VN")).format(toWholeAmount(price));
+    }
+
+    /** May chu chay gio UTC; khach doc han thanh toan theo gio Viet Nam. */
+    private static String formatVietnamTime(LocalDateTime time) {
+        return time.atZone(ZoneId.systemDefault())
+                .withZoneSameInstant(VIETNAM)
+                .format(DateTimeFormatter.ofPattern("HH:mm 'ngày' dd/MM/yyyy"));
+    }
+
+    /**
+     * Trang nay bat dang nhap roi moi tao link PayOS. Khong dua thang link PayOS
+     * vao email: link do bi huy ngay khi khach bam thanh toan tren web, va goi
+     * PayOS luc duyet thi PayOS loi la khong duyet duoc don.
+     *
+     * FRONTEND_URL nhan nhieu dia chi cach nhau dau phay (cho CORS), email dung
+     * dia chi dau tien.
+     */
+    private String paymentPageUrl(Long bookingId) {
+        String primary = Arrays.stream(frontendUrl.split(","))
+                .map(String::trim)
+                .filter(url -> !url.isEmpty())
+                .findFirst()
+                .orElseThrow();
+        return primary.replaceAll("/+$", "") + "/payment/pay/" + bookingId;
+    }
+
     private void sendBookingEmails(Booking savedBooking, Tour tour) {
         try {
             Map<String, Object> templateModel = new HashMap<>();
@@ -233,7 +230,7 @@ public class BookingServiceImpl implements BookingService {
             templateModel.put("bookingId", "#" + savedBooking.getId());
             templateModel.put("tourName", tour.getTitle());
             templateModel.put("numberOfPeople", savedBooking.getNumberOfPeople());
-            templateModel.put("totalPrice", savedBooking.getTotalPrice().toString());
+            templateModel.put("totalPrice", formatPrice(savedBooking.getTotalPrice()));
             
             // Send to customer
             emailService.sendMessageUsingThymeleafTemplate(savedBooking.getCustomerEmail(), "Xác nhận đặt tour thành công - #" + savedBooking.getId(), "booking-confirmation", templateModel);
@@ -241,7 +238,7 @@ public class BookingServiceImpl implements BookingService {
             // Notify Admin
             emailService.sendMessageUsingThymeleafTemplate(adminEmail, "Có đơn đặt tour mới - #" + savedBooking.getId(), "admin-booking-notification", templateModel);
         } catch (Exception e) {
-            System.err.println("Failed to send email: " + e.getMessage());
+            log.error("Khong gui duoc email dat tour cho don #{}: {}", savedBooking.getId(), e.getMessage());
         }
     }
 
@@ -297,7 +294,7 @@ public class BookingServiceImpl implements BookingService {
     @Transactional
     public BookingResponse confirmBooking(Long id) {
         // 1. tìm booking
-        Booking booking = bookingRepository.findById(id)
+        Booking booking = entityLocker.lockForUpdate(Booking.class, id)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + id));
 
         if ("CANCELLED".equals(booking.getStatus())) {
@@ -320,10 +317,13 @@ public class BookingServiceImpl implements BookingService {
         }
 
         // 2. status = CONFIRMED
-        booking.setStatus("CONFIRMED");
+        //
+        // Don 0 dong (voucher giam het) thi khong con gi de tra: cong thanh toan
+        // khong nhan so tien 0, nen truoc day don do duoc duyet roi bi huy tu
+        // dong sau 24 gio du khach khong lam gi sai. Duyet xong la xong.
+        boolean nothingToPay = booking.getTotalPrice().signum() == 0;
+        booking.setStatus(nothingToPay ? "PAID" : "CONFIRMED");
         booking.setApprovedAt(LocalDateTime.now());
-
-        // (Bỏ trừ availableSlots của tour vì đã trừ theo ngày khởi hành lúc đặt)
 
         // 4. save
         Booking updated = bookingRepository.save(booking);
@@ -333,13 +333,20 @@ public class BookingServiceImpl implements BookingService {
             Map<String, Object> templateModel = new HashMap<>();
             templateModel.put("customerName", updated.getCustomerName() != null ? updated.getCustomerName() : updated.getUser().getFullName());
             templateModel.put("bookingId", "#" + updated.getId());
-            templateModel.put("tourName", updated.getTour() != null ? updated.getTour().getTitle() : "Tour");
-            templateModel.put("totalPrice", updated.getTotalPrice().toString());
-            
+            templateModel.put("tourName", updated.getTourTitle());
+            templateModel.put("totalPrice", formatPrice(updated.getTotalPrice()));
+            templateModel.put("numberOfPeople", updated.getNumberOfPeople());
+
             String emailTo = updated.getCustomerEmail() != null ? updated.getCustomerEmail() : updated.getUser().getEmail();
-            emailService.sendMessageUsingThymeleafTemplate(emailTo, "Thông báo: Đơn đặt tour đã được duyệt - Vui lòng thanh toán", "payment-reminder", templateModel);
+            if (nothingToPay) {
+                emailService.sendMessageUsingThymeleafTemplate(emailTo, "Thông báo: Đơn đặt tour đã được duyệt", "booking-confirmation", templateModel);
+            } else {
+                templateModel.put("paymentUrl", paymentPageUrl(updated.getId()));
+                templateModel.put("paymentDeadline", formatVietnamTime(BookingAutoCancelService.paymentDeadlineOf(updated)));
+                emailService.sendMessageUsingThymeleafTemplate(emailTo, "Thông báo: Đơn đặt tour đã được duyệt - Vui lòng thanh toán", "payment-reminder", templateModel);
+            }
         } catch (Exception e) {
-            System.err.println("Failed to send payment reminder email: " + e.getMessage());
+            log.error("Khong gui duoc email duyet don #{}: {}", updated.getId(), e.getMessage());
         }
 
         return bookingMapper.toResponse(updated);
@@ -348,7 +355,9 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public BookingResponse cancelBooking(Long id, Long userId) {
-        Booking booking = bookingRepository.findById(id)
+        // Khoa truoc khi doc trang thai: hai lan bam huy cung luc truoc day cung
+        // qua duoc chot "da huy" ben duoi va cung hoan cho.
+        Booking booking = entityLocker.lockForUpdate(Booking.class, id)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found with id: " + id));
 
         User user = userRepository.findById(userId)
@@ -391,7 +400,7 @@ public class BookingServiceImpl implements BookingService {
     @Override
     @Transactional
     public boolean cancelBookingBySystem(Long id, String reason) {
-        Booking booking = bookingRepository.findById(id).orElse(null);
+        Booking booking = entityLocker.lockForUpdate(Booking.class, id).orElse(null);
         if (booking == null || "CANCELLED".equals(booking.getStatus())) {
             return false;
         }
@@ -411,31 +420,19 @@ public class BookingServiceImpl implements BookingService {
     }
 
     /**
-     * Tra lai nhung gi booking dang giu: so cho cua moi ngay tour dien ra, va
-     * luot su dung voucher.
-     *
-     * Phan hoan cho phai dung UPDATE nguyen tu giong het duong tru cho ben
-     * createBooking. Neu de lai doc-sua-ghi o day, mot lan huy chay song song
-     * voi mot lan dat se ghi de len ket qua cua lan dat: cac cau UPDATE truc
-     * tiep khong lam nhich cot version, nen khoa lac quan khong con phat hien
-     * duoc.
+     * Tra lai nhung gi booking dang giu: so cho trong doan khoi hanh, va luot su
+     * dung voucher.
      */
     private void releaseBookingResources(Booking booking) {
-        Tour tour = booking.getTour();
-        if (tour != null && booking.getTravelDate() != null) {
-            int days = myproject.booking_tour.utils.TourDurationUtils.parseDays(tour.getDuration());
-            java.time.LocalDate startDate = booking.getTravelDate();
-            java.time.LocalDate endDate = startDate.plusDays(days - 1);
-
-            tourScheduleRepository.restoreSlots(tour.getId(), startDate, endDate, booking.getNumberOfPeople());
+        // Chi lay id tu doan va voucher, khong doc truong nao khac: voucher co the
+        // da bi xoa mem, luc do nap proxy se nem EntityNotFoundException va don
+        // khong huy duoc nua.
+        if (booking.getSchedule() != null) {
+            departureService.release(ProxyIds.idOf(booking.getSchedule(), TourSchedule::getId), booking.getNumberOfPeople());
         }
 
         if (booking.getVoucher() != null) {
-            myproject.booking_tour.entity.Voucher voucher = booking.getVoucher();
-            if (voucher.getUsedCount() > 0) {
-                voucher.setUsedCount(voucher.getUsedCount() - 1);
-                voucherRepository.save(voucher);
-            }
+            voucherRepository.releaseUse(ProxyIds.idOf(booking.getVoucher(), myproject.booking_tour.entity.Voucher::getId));
         }
     }
 

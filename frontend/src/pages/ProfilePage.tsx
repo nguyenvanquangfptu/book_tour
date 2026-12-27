@@ -18,8 +18,7 @@ import BookingHistoryTab from '../components/profile/BookingHistoryTab';
 import BookingDetailsModal from '../components/profile/BookingDetailsModal';
 import WishlistTab from '../components/profile/WishlistTab';
 import { useLocation } from 'react-router-dom';
-
-import '../styles/tourDetail.css';
+import '../styles/profile.css';
 
 const ProfilePage: React.FC = () => {
   const { t } = useTranslation();
@@ -98,7 +97,7 @@ const ProfilePage: React.FC = () => {
   const renderMessage = () => {
     if (!message.text) return null;
     return (
-      <div style={{ padding: '10px', marginBottom: '20px', borderRadius: '8px', background: message.type === 'success' ? '#dcfce7' : '#fee2e2', color: message.type === 'success' ? '#166534' : '#991b1b', display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div className={`profile-alert ${message.type === 'success' ? 'is-success' : ''}`} role="status">
         {message.type === 'success' ? <FaCheckCircle /> : <FaTimesCircle />}
         {message.text}
       </div>
@@ -106,38 +105,37 @@ const ProfilePage: React.FC = () => {
   };
 
   return (
-    <div className="container" style={{ paddingTop: '100px', paddingBottom: '50px', minHeight: 'calc(100vh - 100px)' }}>
-      <div style={{ display: 'flex', gap: '30px', flexWrap: 'wrap' }}>
-        
-        <ProfileSidebar 
-          activeTab={activeTab} 
-          setActiveTab={setActiveTab} 
-          clearMessage={() => setMessage({ text: '', type: '' })} 
+    <div className="page page--tinted">
+      <div className="container profile">
+        <ProfileSidebar
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          clearMessage={() => setMessage({ text: '', type: '' })}
         />
 
-        <div style={{ flex: 1, minWidth: '300px', background: '#fff', padding: '30px', borderRadius: '12px', boxShadow: '0 4px 6px rgba(0,0,0,0.05)' }}>
+        <div className="panel">
           {renderMessage()}
 
           {activeTab === 'profile' && (
-            isProfileLoading ? <p>{t('profile.loading')}</p> : 
+            isProfileLoading ? <p>{t('profile.loading')}</p> :
             <UserInfoTab initialProfile={profile} setMessage={setMessage} />
           )}
 
           {activeTab === 'password' && <ChangePasswordTab setMessage={setMessage} />}
 
           {activeTab === 'billing' && (
-            isBookingsLoading ? <p>{t('profile.loading')}</p> : 
+            isBookingsLoading ? <p>{t('profile.loading')}</p> :
             <BillingTab bookings={bookings} triggerPrint={triggerPrint} isGeneratingPDF={isGeneratingPDF} setSelectedBooking={setSelectedBooking} />
           )}
 
           {activeTab === 'bookings' && (
-            isBookingsLoading ? <p>{t('profile.loading')}</p> : 
-            <BookingHistoryTab 
-              bookings={bookings} 
-              setSelectedBooking={setSelectedBooking} 
-              triggerPrint={triggerPrint} 
-              isGeneratingPDF={isGeneratingPDF} 
-              setMessage={setMessage} 
+            isBookingsLoading ? <p>{t('profile.loading')}</p> :
+            <BookingHistoryTab
+              bookings={bookings}
+              setSelectedBooking={setSelectedBooking}
+              triggerPrint={triggerPrint}
+              isGeneratingPDF={isGeneratingPDF}
+              setMessage={setMessage}
             />
           )}
 
@@ -145,10 +143,10 @@ const ProfilePage: React.FC = () => {
         </div>
       </div>
 
-      <BookingDetailsModal 
-        selectedBooking={selectedBooking} 
-        setSelectedBooking={setSelectedBooking} 
-        profile={profile || {}} 
+      <BookingDetailsModal
+        selectedBooking={selectedBooking}
+        setSelectedBooking={setSelectedBooking}
+        profile={profile || {}}
       />
 
       {/* Hidden Print Area */}

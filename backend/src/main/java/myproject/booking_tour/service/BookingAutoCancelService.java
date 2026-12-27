@@ -3,7 +3,7 @@ package myproject.booking_tour.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import myproject.booking_tour.entity.Booking;
-import myproject.booking_tour.repository.BookingRepository;
+import myproject.booking_tour.repository.EntityLocker;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +44,13 @@ public class BookingAutoCancelService {
      */
     public static final int PAYMENT_GRACE_HOURS = 24;
 
+    /**
+     * Don CHO DUYET giu cho toi da 48 gio. Truoc day khong co han nao: tac vu
+     * dinh ky chi quet don CONFIRMED, nen ai cung giu het cho cua mot tour duoc
+     * bang cach dat that nhieu don roi bo do.
+     */
+    public static final int APPROVAL_GRACE_HOURS = 48;
+
     /** Moc het han thanh toan cua mot don da duyet. */
     public static LocalDateTime paymentDeadlineOf(Booking booking) {
         LocalDateTime approvedTime = booking.getApprovedAt() != null
@@ -52,7 +59,7 @@ public class BookingAutoCancelService {
         return approvedTime == null ? null : approvedTime.plusHours(PAYMENT_GRACE_HOURS);
     }
 
-    private final BookingRepository bookingRepository;
+    private final EntityLocker entityLocker;
     private final BookingService bookingService;
     private final EmailService emailService;
 
@@ -65,7 +72,7 @@ public class BookingAutoCancelService {
      */
     @Transactional
     public boolean cancelIfStillOverdue(Long bookingId, LocalDateTime deadline) {
-        Booking booking = bookingRepository.findById(bookingId).orElse(null);
+        Booking booking = entityLocker.lockForUpdate(Booking.class, bookingId).orElse(null);
         if (booking == null) {
             return false;
         }
@@ -96,18 +103,51 @@ public class BookingAutoCancelService {
             return false;
         }
 
-        sendAutoCancelEmail(booking);
+        sendAutoCancelEmail(booking, "do quá thời hạn thanh toán (" + PAYMENT_GRACE_HOURS
+                + " giờ) kể từ khi được admin duyệt");
         return true;
     }
 
-    private void sendAutoCancelEmail(Booking booking) {
+    /**
+     * Huy don cho duyet da qua 48 gio, hoac ngay khoi hanh da troi qua.
+     *
+     * @return true neu don vua bi huy
+     */
+    @Transactional
+    public boolean cancelIfApprovalOverdue(Long bookingId) {
+        Booking booking = entityLocker.lockForUpdate(Booking.class, bookingId).orElse(null);
+        // Admin co the vua duyet don nay ngay truoc khi tac vu chay toi.
+        if (booking == null || !"PENDING".equals(booking.getStatus())) {
+            return false;
+        }
+
+        boolean waitedTooLong = booking.getBookingDate() != null
+                && booking.getBookingDate().isBefore(LocalDateTime.now().minusHours(APPROVAL_GRACE_HOURS));
+        boolean departed = booking.getTravelDate() != null
+                && booking.getTravelDate().isBefore(java.time.LocalDate.now());
+        if (!waitedTooLong && !departed) {
+            return false;
+        }
+
+        if (!bookingService.cancelBookingBySystem(bookingId, "quá hạn chờ duyệt")) {
+            return false;
+        }
+
+        sendAutoCancelEmail(booking, departed
+                ? "vì đã qua ngày khởi hành mà đơn chưa được duyệt"
+                : "vì chưa được duyệt trong vòng " + APPROVAL_GRACE_HOURS + " giờ");
+        return true;
+    }
+
+    private void sendAutoCancelEmail(Booking booking, String reason) {
         try {
             Map<String, Object> templateModel = new HashMap<>();
             templateModel.put("customerName", booking.getCustomerName() != null
                     ? booking.getCustomerName()
                     : booking.getUser().getFullName());
             templateModel.put("bookingId", "#" + booking.getId());
-            templateModel.put("tourName", booking.getTour() != null ? booking.getTour().getTitle() : "Tour");
+            templateModel.put("tourName", booking.getTourTitle());
+            templateModel.put("reason", reason);
 
             String emailTo = booking.getCustomerEmail() != null
                     ? booking.getCustomerEmail()

@@ -2,8 +2,11 @@ package myproject.booking_tour.mapper;
 
 import myproject.booking_tour.dto.response.BookingResponse;
 import myproject.booking_tour.entity.Booking;
-import myproject.booking_tour.entity.Review;
+import myproject.booking_tour.entity.Tour;
+import myproject.booking_tour.entity.User;
 import myproject.booking_tour.repository.ReviewRepository;
+import myproject.booking_tour.service.DepartureService;
+import myproject.booking_tour.utils.ProxyIds;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -17,6 +20,9 @@ public class BookingMapper {
         if (booking == null) {
             return null;
         }
+        Long userId = ProxyIds.idOf(booking.getUser(), User::getId);
+        Long tourId = ProxyIds.idOf(booking.getTour(), Tour::getId);
+
         BookingResponse response = new BookingResponse();
         response.setId(booking.getId());
         response.setNumberOfPeople(booking.getNumberOfPeople());
@@ -24,10 +30,13 @@ public class BookingMapper {
         response.setStatus(booking.getStatus());
         response.setBookingDate(booking.getBookingDate());
         response.setTravelDate(booking.getTravelDate());
+        if (booking.getTravelDate() != null && booking.getDurationDays() != null) {
+            response.setReturnDate(DepartureService.returnDate(booking.getTravelDate(), booking.getDurationDays()));
+        }
 
         try {
             if (booking.getUser() != null) {
-                response.setUserId(booking.getUser().getId());
+                response.setUserId(userId);
                 // Ten nguoi lien he la ten khach GO O TRANG THANH TOAN, luu tren
                 // chinh booking - cung cho voi email va so dien thoai ben duoi.
                 // Truoc day dong nay luon lay ten TAI KHOAN, nen ai dat ho nguoi
@@ -44,41 +53,34 @@ public class BookingMapper {
             response.setCustomerName("Lỗi tải thông tin");
         }
 
-        try {
-            if (booking.getTour() != null) {
-                response.setTourId(booking.getTour().getId());
+        // Ten tour lay tu ban chup luc dat nen con ca khi tour da bi xoa. Slug va
+        // diem den chi dung de mo trang tour, tour xoa roi thi khong co.
+        response.setTourTitle(booking.getTourTitle());
+        if (booking.getTour() != null) {
+            response.setTourId(tourId);
+            try {
                 response.setTourSlug(booking.getTour().getSlug());
-                response.setTourTitle(booking.getTour().getTitle());
                 response.setDestination(booking.getTour().getDestination());
+            } catch (jakarta.persistence.EntityNotFoundException e) {
+                // Tour da bi xoa mem.
             }
-        } catch (jakarta.persistence.EntityNotFoundException e) {
-            response.setTourTitle("Tour đã bị xóa");
-        } catch (Exception e) {
-            response.setTourTitle("Lỗi tải thông tin");
         }
 
         response.setCustomerEmail(booking.getCustomerEmail());
         response.setCustomerPhone(booking.getCustomerPhone());
         response.setNote(booking.getNote());
         
-        try {
-            if (booking.getUser() != null && booking.getTour() != null) {
-                Long tourId = booking.getTour().getId();
-                Long userId = booking.getUser().getId();
-                Review review = reviewRepository.findByTourId(tourId).stream()
-                        .filter(r -> r.getUser() != null && r.getUser().getId().equals(userId))
-                        .findFirst().orElse(null);
-                if (review != null) {
-                    response.setReviewed(true);
-                    response.setReviewId(review.getId());
-                    response.setReviewRating(review.getRating());
-                    response.setReviewComment(review.getComment());
-                } else {
-                    response.setReviewed(false);
-                }
-            }
-        } catch (Exception e) {
-            response.setReviewed(false);
+        // Hoi dung MOT danh gia cua khach nay. Truoc day moi don trong danh sach
+        // nap TAT CA danh gia cua tour roi loc trong Java.
+        response.setReviewed(false);
+        if (userId != null && tourId != null) {
+            reviewRepository.findByUserAndTour(userId, tourId)
+                    .ifPresent(review -> {
+                        response.setReviewed(true);
+                        response.setReviewId(review.getId());
+                        response.setReviewRating(review.getRating());
+                        response.setReviewComment(review.getComment());
+                    });
         }
 
         return response;

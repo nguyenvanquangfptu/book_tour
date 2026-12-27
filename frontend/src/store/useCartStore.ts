@@ -9,6 +9,9 @@ export interface CartItem {
   imageUrl: string;
   guests: number;
   startDate: string;
+  returnDate?: string;
+  /** Máy chủ giải thích vì sao món này không đặt được nữa. Trống là đặt được. */
+  unavailableReason?: string | null;
 }
 
 interface CartState {

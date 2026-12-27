@@ -1,156 +1,213 @@
-/* toursPage.css */
+/* Trang tim tour (pages/ToursPage.tsx, components/TourFilters.tsx) */
+.tours-page {
+  min-height: 100vh;
+  padding-bottom: 56px;
+  background: var(--surface-dim);
+}
+
+.tours-search {
+  padding: 24px 0 28px;
+  background: var(--primary-tint);
+}
+
+.tours-search h1 {
+  margin-bottom: 14px;
+  font-size: 1.6rem;
+  color: var(--primary);
+}
 
 .tours-layout {
-  display: flex;
-  gap: 32px;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+  margin-top: 24px;
 }
 
-/* Sidebar */
-.filter-sidebar {
-  width: 280px;
-  flex-shrink: 0;
-  background: white;
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: var(--shadow-md);
+.tour-filters {
   position: sticky;
-  top: 100px; /* Below sticky navbar */
-  height: fit-content;
-  max-height: calc(100vh - 120px);
+  top: calc(var(--header-height) + 16px);
+  max-height: calc(100vh - var(--header-height) - 32px);
   overflow-y: auto;
+  padding: 16px;
+  background: white;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
 }
 
-/* Custom Scrollbar for Sidebar */
-.filter-sidebar::-webkit-scrollbar {
-  width: 6px;
-}
-.filter-sidebar::-webkit-scrollbar-thumb {
-  background-color: var(--border-color);
-  border-radius: 10px;
-}
-
-.filter-header {
+.tour-filters__header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--border-color);
+  justify-content: space-between;
+  gap: 8px;
 }
 
-.filter-header h3 {
-  font-size: 1.25rem;
-  color: var(--primary-dark);
-}
-
-.clear-filter {
-  color: var(--danger);
-  font-size: 0.85rem;
-  cursor: pointer;
-  font-weight: 500;
-}
-
-.clear-filter:hover {
-  text-decoration: underline;
-}
-
-.filter-group {
-  margin-bottom: 24px;
-}
-
-.filter-group-title {
-  font-weight: 600;
-  margin-bottom: 12px;
-  color: var(--text-primary);
+.tour-filters__header h2 {
   font-size: 1.05rem;
 }
 
-.filter-input {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  outline: none;
-  font-size: 0.95rem;
-  transition: border-color 0.3s;
-}
-
-.filter-input:focus {
-  border-color: var(--primary);
-}
-
-.price-range-labels {
-  display: flex;
-  justify-content: space-between;
+.tour-filters__header button {
+  border: none;
+  background: none;
+  color: var(--primary);
   font-size: 0.85rem;
-  color: var(--text-secondary);
-  margin-top: 8px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.checkbox-list {
+.tour-filters__group {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  margin-top: 16px;
+  padding: 16px 0 0;
+  border: none;
+  border-top: 1px solid var(--border-color);
 }
 
-.checkbox-item {
+fieldset.tour-filters__group {
+  display: block;
+}
+
+.tour-filters__group legend,
+.tour-filters__label {
+  float: left;
+  width: 100%;
+  margin-bottom: 4px;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.tour-filters__check {
   display: flex;
+  clear: left;
   align-items: center;
-  gap: 8px;
-  font-size: 0.95rem;
+  gap: 10px;
+  min-height: 34px;
+  font-size: 0.92rem;
   color: var(--text-secondary);
   cursor: pointer;
 }
 
-.checkbox-item input[type="checkbox"] {
+.tour-filters__check input {
   width: 18px;
   height: 18px;
   accent-color: var(--primary);
-  cursor: pointer;
 }
 
-/* Main Content */
-.tours-content {
-  flex-grow: 1;
+.tour-filters__price {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  clear: left;
+}
+
+.tour-filters__price input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.tour-filters__group .btn {
+  min-height: 38px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+}
+
+.tours-layout .tours-filter-toggle {
+  display: none;
+}
+
+.tours-results {
   min-width: 0;
 }
 
-.tours-content .tours-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 24px;
-}
-
-.tours-content-header {
+.tours-results__header {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  margin-bottom: 24px;
-}
-
-.tours-count {
-  font-weight: 500;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
   color: var(--text-secondary);
 }
 
-.tours-sort select {
+.tours-results__header select {
+  min-height: 40px;
   padding: 8px 12px;
+  background: white;
   border: 1px solid var(--border-color);
   border-radius: 8px;
-  outline: none;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
-/* Responsive */
-@media (max-width: 1024px) {
+.tours-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tours-skeleton {
+  height: 172px;
+  border-radius: 12px;
+  background: white;
+  animation: pulse 1.5s infinite;
+}
+
+.tours-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 56px 24px;
+  background: white;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  text-align: center;
+}
+
+.tours-empty h3 {
+  font-size: 1.05rem;
+}
+
+.tours-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 24px;
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
   .tours-layout {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .filter-sidebar {
-    width: 100%;
+
+  .tours-layout .tours-filter-toggle {
+    display: inline-flex;
+    justify-self: start;
+  }
+
+  .tours-filter-count {
+    min-width: 20px;
+    border-radius: 10px;
+    background: var(--primary);
+    color: white;
+    font-size: 0.75rem;
+  }
+
+  .tour-filters {
+    display: none;
     position: static;
     max-height: none;
-    overflow-y: visible;
+  }
+
+  .tour-filters.is-open {
+    display: block;
   }
 }

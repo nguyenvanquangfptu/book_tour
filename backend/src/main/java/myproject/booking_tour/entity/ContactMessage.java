@@ -34,7 +34,7 @@ public class ContactMessage {
 
     @Column(nullable = false)
     @Builder.Default
-    private String status = "NEW"; // NEW, IN_PROGRESS, RESOLVED
+    private String status = "NEW"; // NEW, RESOLVED
 
     @CreationTimestamp
     @Column(updatable = false)

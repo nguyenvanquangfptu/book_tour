@@ -26,6 +26,18 @@ public class SecurityUtil {
         return null;
     }
 
+    /**
+     * Nhu tren, nhung danh cho endpoint bat buoc phai co nguoi goi. Tach rieng
+     * thay vi doi getCurrentUserId: nhat ky thao tac can gia tri null do.
+     */
+    public static Long requireCurrentUserId() {
+        Long userId = getCurrentUserId();
+        if (userId == null) {
+            throw new myproject.booking_tour.exception.BadRequestException("User is not authenticated");
+        }
+        return userId;
+    }
+
     public static boolean isAdmin() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()) {

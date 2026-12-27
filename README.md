@@ -1,101 +1,102 @@
-# Booking Tour Project
+# Booking Tour
 
-Dự án Hệ thống Đặt Tour Du lịch (Booking Tour) là một ứng dụng Full-Stack hiện đại, được xây dựng với mục tiêu quản lý và cung cấp dịch vụ đặt tour trực tuyến.
+Ứng dụng đặt tour du lịch trực tuyến: backend Spring Boot, frontend React, database PostgreSQL.
 
-## 🚀 Công nghệ sử dụng
+## Cần cài sẵn
 
-### Frontend (Client-side)
-* **Framework:** React 19 với Vite
-* **Ngôn ngữ:** TypeScript
-* **Quản lý State:** Zustand, TanStack React Query
-* **Routing:** React Router DOM
-* **Đa ngôn ngữ (i18n):** react-i18next
-* **Giao diện & UI:** Recharts (biểu đồ), SweetAlert2, React Icons
-* **Xử lý tài liệu:** html2canvas, jspdf, react-to-print (xuất PDF)
-* **Xác thực:** Google OAuth (`@react-oauth/google`)
-* **Gọi API:** Axios
+* Java 21
+* Node.js 22 trở lên (kèm npm)
+* Maven 3.9 (hoặc dùng `mvnw` có sẵn trong `backend/`)
+* Docker Desktop, để chạy PostgreSQL
 
-### Backend (Server-side)
-* **Framework:** Spring Boot 3.3.4 (Java 17)
-* **Bảo mật:** Spring Security, JSON Web Token (JWT)
-* **Database Access:** Spring Data JPA, Hibernate, Hypersistence Utils
-* **Cơ sở dữ liệu:** PostgreSQL 16
-* **Tích hợp thanh toán:** PayOS
-* **Lưu trữ ảnh/media:** Cloudinary
-* **Email:** Spring Boot Mail (Gửi email thông báo) với Thymeleaf (Template email)
-* **Rate Limiting/Bảo vệ API:** Bucket4j
+## Chạy trên máy
 
-### Khác
-* **Database Container:** Docker Compose
-* **Môi trường:** dotenv (quản lý biến môi trường)
+### 1. Database
 
-## 📁 Cấu trúc thư mục chính
+Ở thư mục gốc:
 
-```text
-Booking_Tour/
-├── backend/                # Source code backend (Spring Boot, Java 17)
-├── frontend/               # Source code frontend (React, Vite, TS)
-├── database/               # Các script hoặc dữ liệu liên quan DB
-├── docker-compose.yml      # Cấu hình Docker để chạy PostgreSQL
-└── README.md               # Tài liệu dự án
-```
-
-## 🛠️ Hướng dẫn cài đặt và chạy dự án
-
-### 1. Khởi chạy Cơ sở dữ liệu (PostgreSQL)
-Dự án sử dụng Docker Compose để khởi tạo nhanh CSDL PostgreSQL.
-Tại thư mục gốc, chạy lệnh:
 ```bash
-docker-compose up -d
+docker compose up -d
 ```
-*Lưu ý:* Cơ sở dữ liệu mặc định là `booktour_db`, user: `postgres`, mật khẩu: `quang`, port: `5435`.
 
-**Schema database:** không cần import file SQL thủ công. Toàn bộ schema được quản lý bằng **Flyway**, đặt tại `backend/src/main/resources/db/migration/`. Lần đầu chạy backend trên một database rỗng, Flyway tự động áp dụng `V1__init_schema.sql` để tạo đủ 18 bảng. Mỗi thay đổi schema về sau được thêm dưới dạng file mới (`V2__...sql`, `V3__...sql`) — không sửa file migration đã chạy.
+PostgreSQL chạy ở cổng `5435`, database `booktour_db`. Tài khoản và mật khẩu nằm trong `docker-compose.yml`.
 
-Sau khi Flyway chạy xong, Hibernate ở chế độ `ddl-auto=validate` sẽ đối chiếu 17 entity với schema thật và báo lỗi ngay khi khởi động nếu có sai lệch.
+Không cần import SQL: Flyway tự tạo bảng khi backend khởi động lần đầu (`backend/src/main/resources/db/migration/`). Thay đổi schema thì thêm file migration mới, không sửa file đã chạy.
 
-> **Lưu ý khi triển khai:** ứng dụng đặt `TimeZone.setDefault(UTC)` trong `BookingTourApplication.main()`. Từ migration `V10` các cột thời gian là `TIMESTAMPTZ`, và việc dùng chúng cùng các trường `LocalDateTime` chỉ đúng khi JVM chạy ở UTC — **không được xóa dòng `setDefault` đó**.
+### 2. Backend (cổng 8082)
 
-### 2. Chạy Backend
-Mở một terminal mới và di chuyển vào thư mục `backend`:
+Tạo file cấu hình `backend/.env` từ file mẫu (bỏ qua nếu đã có):
+
 ```bash
-cd backend
-```
-Copy file `.env.example` thành `.env` (nếu cần) và điền các thông tin cần thiết (JWT, Database, Cloudinary, PayOS, Mail...).
-Sau đó chạy project bằng Maven wrapper:
-```bash
-# Đối với Windows
-mvnw.cmd spring-boot:run
-
-# Đối với Linux/Mac
-./mvnw spring-boot:run
+cp backend/.env.example backend/.env
 ```
 
-### 3. Chạy Frontend
-Mở một terminal mới và di chuyển vào thư mục `frontend`:
+Sửa `DB_PASSWORD` cho khớp `docker-compose.yml`, đặt `ADMIN_PASSWORD` cho tài khoản quản trị (được tạo ở lần chạy đầu), rồi chạy:
+
 ```bash
-cd frontend
-```
-Cài đặt các gói phụ thuộc:
-```bash
-npm install
-```
-Khởi chạy môi trường phát triển:
-```bash
-npm run dev
+mvn -f backend/pom.xml spring-boot:run
 ```
 
-## ✨ Các tính năng nổi bật
-- **Đa ngôn ngữ (Bilingual):** Hỗ trợ chuyển đổi nhanh chóng giữa Tiếng Việt và Tiếng Anh trên toàn bộ giao diện.
-- **Xác thực & Bảo mật:** Đăng nhập/Đăng ký với JWT và tích hợp đăng nhập nhanh qua Google OAuth.
-- **Hệ thống tìm kiếm thông minh:** Tìm kiếm tour theo điểm đến, ngày đi, ngày về, và số lượng khách chính xác.
-- **Quản lý chỗ ngồi thực tế (Real-time slots):** Tự động kiểm tra và giới hạn số lượng khách dựa trên số lượng chỗ (slots) còn trống của từng ngày khởi hành.
-- **Giỏ hàng (Shopping Cart):** Hỗ trợ thêm nhiều tour vào giỏ hàng và thanh toán cùng lúc.
-- **Thanh toán trực tuyến:** Tích hợp cổng thanh toán PayOS hiện đại, xác thực giao dịch tự động.
-- **Email & PDF:** Gửi email thông báo tự động (Thymeleaf) và xuất vé điện tử E-Ticket dưới dạng PDF trực tiếp trên trình duyệt.
-- **Trang Quản trị (Admin Dashboard):** Thống kê doanh thu qua biểu đồ trực quan, quản lý đầy đủ Tour, Booking, Voucher, Khách sạn, Dịch vụ tiện ích.
-- **Upload Media:** Tải và quản lý hình ảnh dễ dàng qua Cloudinary.
+Các khóa dưới đây có thể để nguyên giá trị mẫu, ứng dụng vẫn chạy nhưng tính năng tương ứng sẽ không hoạt động:
 
-## 🚀 Triển khai (Deployment)
-- **Frontend & Backend** đã được thiết lập sẵn cấu hình để triển khai dễ dàng trên **Render** hoặc các nền tảng đám mây khác.
-- Database PostgreSQL có thể sử dụng Managed Database của Render hoặc các nhà cung cấp bên thứ ba (Supabase, Neon...).
+| Biến | Tính năng |
+|---|---|
+| `GOOGLE_CLIENT_ID` | Đăng nhập Google |
+| `CLOUDINARY_*` | Upload ảnh |
+| `PAYOS_*` | Thanh toán |
+| `BREVO_*` | Gửi email |
+
+Nếu dùng đăng nhập Google, thêm `http://localhost:5173` vào *Authorized JavaScript origins* của Client ID.
+
+PayOS không gọi webhook được tới `localhost`. Trạng thái thanh toán được cập nhật khi trình duyệt quay về trang kết quả, hoặc bởi lượt đối soát chạy 30 phút một lần.
+
+#### Dữ liệu mẫu (tùy chọn)
+
+Database mới chưa có tour nào. Sau khi backend đã chạy lần đầu, nạp 12 tour kèm lịch khởi hành 90 ngày tới và 2 mã giảm giá:
+
+```bash
+docker cp scripts/sample-data.sql booktour-db:/tmp/sample-data.sql
+docker exec booktour-db psql -v ON_ERROR_STOP=1 -U postgres -d booktour_db -f /tmp/sample-data.sql
+```
+
+Khởi động lại backend sau khi nạp, vì danh sách bộ lọc được nhớ tạm tối đa 1 giờ. Chạy lại file không tạo trùng, chỉ thêm những ngày khởi hành còn thiếu.
+
+### 3. Frontend (cổng 5173)
+
+```bash
+cp frontend/.env.example frontend/.env
+```
+
+```bash
+npm --prefix frontend install
+```
+
+```bash
+npm --prefix frontend run dev
+```
+
+Mở http://localhost:5173.
+
+## Kiểm tra
+
+Test backend (dùng H2 trong bộ nhớ, không cần database):
+
+```bash
+mvn -f backend/pom.xml test
+```
+
+Kiểm tra kiểu và build frontend:
+
+```bash
+npm --prefix frontend run build
+```
+
+## Công nghệ
+
+* **Backend:** Java 21, Spring Boot 3.3 (Web, Data JPA, Security, Validation), JWT, Flyway, PostgreSQL 16, Bucket4j, Thymeleaf
+* **Frontend:** React 19, TypeScript, Vite, React Router, TanStack Query, Zustand, Axios, i18next, Recharts, SweetAlert2, jsPDF
+* **Dịch vụ ngoài:** Google OAuth, Cloudinary, PayOS, Brevo
+
+## Lưu ý khi sửa code
+
+Không xóa dòng `TimeZone.setDefault(UTC)` trong `BookingTourApplication`: các cột thời gian là `TIMESTAMPTZ` và được ánh xạ sang `LocalDateTime`, chỉ đúng khi JVM chạy ở UTC.

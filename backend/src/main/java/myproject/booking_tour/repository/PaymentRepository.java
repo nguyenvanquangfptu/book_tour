@@ -16,6 +16,13 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     List<Payment> findByPaymentStatusAndOrderCodeNotNull(String paymentStatus);
 
+    /** Cac link PayOS con mo cua mot don. */
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT p FROM Payment p
+             WHERE p.booking.id = :bookingId AND p.paymentStatus = 'PENDING' AND p.orderCode IS NOT NULL
+            """)
+    List<Payment> findOpenPayOSPayments(@org.springframework.data.repository.query.Param("bookingId") Long bookingId);
+
     /**
      * Hoa don cua rieng mot khach. Thay cho findAll() roi loc trong Java.
      */

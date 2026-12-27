@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 import { FaPlane, FaCalendarAlt, FaUserFriends, FaMapMarkerAlt, FaRegFileAlt } from 'react-icons/fa';
 import { QRCodeSVG } from 'qrcode.react';
 import { formatPrice } from '../utils/formatPrice';
+import { formatDateOnly, formatTrip } from '../utils/formatDate';
 import { useTranslation } from 'react-i18next';
 
 interface TicketProps {
@@ -30,14 +31,14 @@ const TicketTemplate = forwardRef<HTMLDivElement, TicketProps>(({ booking, profi
         {/* Ticket Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '2px solid #f1f5f9', paddingBottom: '20px', marginBottom: '30px' }}>
           <div>
-            <h1 style={{ margin: 0, color: '#2563eb', fontSize: '2rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <h1 style={{ margin: 0, color: '#0f5535', fontSize: '2rem', display: 'flex', alignItems: 'center', gap: '10px' }}>
               <FaPlane /> E-TICKET
             </h1>
             <p style={{ margin: '5px 0 0', color: '#64748b', fontSize: '0.9rem' }}>{t('ticketTemplate.greatTrip')}</p>
           </div>
           <div style={{ textAlign: 'right' }}>
             <h2 style={{ margin: 0, fontSize: '1.2rem', color: '#0f172a' }}>{t('ticketTemplate.ticketCode')}</h2>
-            <p style={{ margin: 0, fontSize: '1.5rem', fontWeight: 'bold', color: '#2563eb', letterSpacing: '2px' }}>
+            <p style={{ margin: 0, fontSize: '1.5rem', fontWeight: 'bold', color: '#0f5535', letterSpacing: '2px' }}>
               #{String(booking.id).padStart(6, '0')}
             </p>
           </div>
@@ -67,7 +68,7 @@ const TicketTemplate = forwardRef<HTMLDivElement, TicketProps>(({ booking, profi
               <FaCalendarAlt /> {t('ticketTemplate.bookingDate')}
             </p>
             <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: '600' }}>
-              {new Date(booking.bookingDate).toLocaleDateString('vi-VN')}
+              {formatDateOnly(booking.bookingDate)}
             </p>
           </div>
           <div>
@@ -94,8 +95,8 @@ const TicketTemplate = forwardRef<HTMLDivElement, TicketProps>(({ booking, profi
             <p style={{ margin: '0 0 5px 0', fontSize: '0.85rem', color: '#64748b', textTransform: 'uppercase', display: 'flex', alignItems: 'center', gap: '5px' }}>
               <FaCalendarAlt /> Ngày khởi hành
             </p>
-            <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: '600', color: '#2563eb' }}>
-              {booking.travelDate ? new Date(booking.travelDate).toLocaleDateString('vi-VN') : 'Đang cập nhật'}
+            <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: '600', color: '#0f5535' }}>
+              {booking.travelDate ? formatTrip(booking.travelDate, booking.returnDate) : 'Đang cập nhật'}
             </p>
           </div>
           <div>

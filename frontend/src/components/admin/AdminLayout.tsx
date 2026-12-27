@@ -1,12 +1,16 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { FaMapMarkedAlt, FaTicketAlt, FaSignOutAlt, FaTachometerAlt, FaHome, FaHotel, FaStar } from 'react-icons/fa';
+import { FaMapMarkedAlt, FaTicketAlt, FaSignOutAlt, FaTachometerAlt, FaHome, FaHotel, FaStar, FaEnvelope } from 'react-icons/fa';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useContactMessages } from '../../hooks/useContactMessages';
 import '../../styles/admin.css';
+import PageFallback from '../PageFallback';
 
 const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { data: messages = [] } = useContactMessages();
+  const unresolved = messages.filter(m => m.status === 'NEW').length;
 
   const handleLogout = () => {
     useAuthStore.getState().logout();
@@ -17,13 +21,11 @@ const AdminLayout: React.FC = () => {
     <div className="admin-layout">
       {/* Sidebar */}
       <aside className="admin-sidebar">
-        <div className="admin-logo" style={{ borderBottom: 'none', padding: '10px' }}>
-        </div>
+        <div className="admin-logo">BookTour</div>
         <nav className="admin-nav">
           <Link 
             to="/" 
-            className="admin-nav-item"
-            style={{ marginBottom: '15px', color: '#e11d48', fontWeight: 'bold' }}
+            className="admin-nav-item is-home"
           >
             <FaHome /> Quay lại Trang Chủ
           </Link>
@@ -63,6 +65,13 @@ const AdminLayout: React.FC = () => {
           >
             <FaTicketAlt /> Quản lý Voucher
           </Link>
+          <Link 
+            to="/admin/contacts" 
+            className={`admin-nav-item ${location.pathname.includes('/admin/contacts') ? 'active' : ''}`}
+          >
+            <FaEnvelope /> Tin nhắn liên hệ
+            {unresolved > 0 && <span className="admin-nav-badge" aria-label={`${unresolved} tin chưa xử lý`}>{unresolved}</span>}
+          </Link>
         </nav>
         <div className="admin-sidebar-footer">
           <button onClick={handleLogout} className="btn-logout">
@@ -79,7 +88,9 @@ const AdminLayout: React.FC = () => {
           </div>
         </header>
         <div className="admin-content">
-          <Outlet />
+          <Suspense fallback={<PageFallback />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
     </div>

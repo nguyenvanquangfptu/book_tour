@@ -8,6 +8,7 @@ import myproject.booking_tour.dto.request.TourRequest;
 import myproject.booking_tour.dto.response.TourResponse;
 import myproject.booking_tour.dto.response.PageResponse;
 import myproject.booking_tour.dto.response.PopularDestinationResponse;
+import myproject.booking_tour.service.DepartureService;
 import myproject.booking_tour.service.TourService;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -42,6 +43,9 @@ class TourControllerTest {
     @MockBean
     private TourService tourService;
 
+    @MockBean
+    private DepartureService departureService;
+
     @Autowired
     private ObjectMapper objectMapper;
 
@@ -66,7 +70,7 @@ class TourControllerTest {
     @Test
     void searchAndFilterTours_ShouldReturn200() throws Exception {
         PageResponse<TourResponse> pageResponse = new PageResponse<>();
-        Mockito.when(tourService.searchAndFilterTours(any(), any(), any(), any(), any(), any(), any(), any(), any(), anyInt(), anyInt(), any(), any()))
+        Mockito.when(tourService.searchAndFilterTours(any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), anyInt(), anyInt(), any(), any()))
                 .thenReturn(pageResponse);
 
         mockMvc.perform(get("/api/tours/search?page=0&size=10"))
@@ -79,6 +83,7 @@ class TourControllerTest {
         TourRequest request = new TourRequest();
         request.setTitle("New Tour");
         request.setPrice(new java.math.BigDecimal("100.00"));
+        request.setDurationDays(3);
 
         Mockito.when(tourService.createTour(any(TourRequest.class))).thenReturn(new TourResponse());
 
@@ -87,6 +92,46 @@ class TourControllerTest {
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
+    }
+
+    /** Khong co so ngay thi khong tinh duoc ngay ve cua doan nao. */
+    @Test
+    void createTour_ShouldRequireTheNumberOfDays() throws Exception {
+        TourRequest request = new TourRequest();
+        request.setTitle("New Tour");
+        request.setPrice(new java.math.BigDecimal("100.00"));
+
+        for (Integer days : new Integer[]{null, 0, 366}) {
+            request.setDurationDays(days);
+            mockMvc.perform(post("/api/tours")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request)))
+                    .andExpect(status().isBadRequest());
+        }
+        Mockito.verifyNoInteractions(tourService);
+    }
+
+    @Test
+    void searchAndFilterTours_ShouldPassTheChosenDatesOn() throws Exception {
+        mockMvc.perform(get("/api/tours/search?departFrom=2027-01-10&returnBy=2027-01-15&guests=2"))
+                .andExpect(status().isOk());
+
+        Mockito.verify(tourService).searchAndFilterTours(any(), any(),
+                eq(java.time.LocalDate.of(2027, 1, 10)), eq(java.time.LocalDate.of(2027, 1, 15)), eq(2),
+                any(), any(), any(), any(), any(), anyInt(), anyInt(), any(), any());
+    }
+
+    @Test
+    void getDepartures_ShouldSendDatesTheBrowserCanRead() throws Exception {
+        java.time.LocalDate departure = java.time.LocalDate.of(2027, 1, 10);
+        Mockito.when(departureService.getOpenDepartures(1L)).thenReturn(List.of(
+                new myproject.booking_tour.dto.response.DepartureResponse(5L, departure, departure.plusDays(2), 20, 15, "OPEN", true)));
+
+        mockMvc.perform(get("/api/tours/1/departures"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].departureDate").value("2027-01-10"))
+                .andExpect(jsonPath("$.data[0].returnDate").value("2027-01-12"))
+                .andExpect(jsonPath("$.data[0].bookable").value(true));
     }
 
     @Test

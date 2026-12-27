@@ -7,7 +7,12 @@ import lombok.AllArgsConstructor;
 
 import java.time.LocalDate;
 
+/**
+ * Mot DOAN khoi hanh vao mot ngay. Moi doan co suc chua rieng: doan 10/1 kin
+ * khach khong anh huong gi toi doan 11/1, du hai chuyen co ngay trung nhau.
+ */
 @Entity
+@org.hibernate.annotations.Check(constraints = "available_slots >= 0 AND available_slots <= capacity")
 @Table(
     name = "tour_schedules",
     // Rang buoc nay da co trong production tu migration V3, nhung schema cua
@@ -24,6 +29,11 @@ import java.time.LocalDate;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TourSchedule {
+
+    public static final String OPEN = "OPEN";
+    /** Ngung nhan khach moi. Don da co cua doan van giu nguyen. */
+    public static final String CLOSED = "CLOSED";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -35,19 +45,22 @@ public class TourSchedule {
     @Column(name = "departure_date", nullable = false)
     private LocalDate departureDate;
 
+    /** So khach toi da cua doan nay. */
+    @Column(nullable = false)
+    private Integer capacity;
+
+    /** So cho con trong. So da ban = capacity - availableSlots. */
     @Column(name = "available_slots", nullable = false)
     private Integer availableSlots;
 
+    @Column(nullable = false, length = 20)
+    private String status = OPEN;
+
     /**
-     * LUU Y: khoa lac quan KHONG con la thu bao ve so cho nua.
-     *
-     * Viec tru va hoan cho deu di qua cac cau UPDATE nguyen tu trong
-     * TourScheduleRepository (deductSlots / restoreSlots), la nhung cau lenh
-     * khong the mat ghi va cung khong bao gio sinh ra xung dot phai thu lai.
-     *
-     * Cot version giu lai de bao ve cac duong ghi theo entity con lai (vi du
-     * admin sua so cho cua mot ngay). Bat cu doan code moi nao muon thay doi
-     * availableSlots deu nen dung hai phuong thuc tren thay vi doc - sua - ghi.
+     * LUU Y: khoa lac quan KHONG phai thu bao ve so cho. Dat va huy di qua cac cau
+     * UPDATE nguyen tu trong TourScheduleRepository; admin sua doan thi khoa dong
+     * bang EntityLocker. Doan code moi nao muon doi availableSlots phai dung mot
+     * trong hai cach do, khong doc - sua - ghi.
      */
     @Version
     @Column(name = "version")

@@ -8,6 +8,9 @@ import myproject.booking_tour.dto.request.UpdateProfileRequest;
 import myproject.booking_tour.dto.response.ApiResponse;
 import myproject.booking_tour.dto.response.UserResponse;
 import myproject.booking_tour.service.UserService;
+import myproject.booking_tour.security.RefreshCookieFactory;
+import myproject.booking_tour.security.SecurityUtil;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,6 +22,7 @@ import java.util.List;
 public class UserController {
 
     private final UserService userService;
+    private final RefreshCookieFactory refreshCookieFactory;
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<UserResponse>>> getAllUsers() {
@@ -32,40 +36,35 @@ public class UserController {
         return ResponseEntity.ok(new ApiResponse<>(true, "Retrieved user details successfully!", user));
     }
 
-    private Long getAuthenticatedUserId() {
-        org.springframework.security.core.Authentication authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof myproject.booking_tour.security.CustomUserDetails) {
-            return ((myproject.booking_tour.security.CustomUserDetails) authentication.getPrincipal()).getUser().getId();
-        }
-        throw new myproject.booking_tour.exception.BadRequestException("User is not authenticated");
-    }
-
     // --- Customer APIs ---
 
     @GetMapping("/profile")
     public ResponseEntity<ApiResponse<UserResponse>> getMyProfile() {
-        Long userId = getAuthenticatedUserId();
+        Long userId = SecurityUtil.requireCurrentUserId();
         UserResponse profile = userService.getMyProfile(userId);
         return ResponseEntity.ok(new ApiResponse<>(true, "Profile retrieved successfully!", profile));
     }
 
     @PutMapping("/profile")
     public ResponseEntity<ApiResponse<UserResponse>> updateMyProfile(@Valid @RequestBody UpdateProfileRequest request) {
-        Long userId = getAuthenticatedUserId();
+        Long userId = SecurityUtil.requireCurrentUserId();
         UserResponse user = userService.updateProfile(userId, request);
         return ResponseEntity.ok(new ApiResponse<>(true, "Profile updated successfully!", user));
     }
 
     @PutMapping("/profile/change-password")
     public ResponseEntity<ApiResponse<Void>> changeMyPassword(@Valid @RequestBody ChangePasswordRequest request) {
-        Long userId = getAuthenticatedUserId();
+        Long userId = SecurityUtil.requireCurrentUserId();
         userService.changePassword(userId, request);
-        return ResponseEntity.ok(new ApiResponse<>(true, "Password changed successfully!", null));
+        // Moi phien deu da bi thu hoi, ke ca phien dang goi request nay.
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, refreshCookieFactory.expired().toString())
+                .body(new ApiResponse<>(true, "Password changed successfully!", null));
     }
 
     @PutMapping("/profile/avatar")
     public ResponseEntity<ApiResponse<UserResponse>> updateMyAvatar(@RequestParam String avatarUrl) {
-        Long userId = getAuthenticatedUserId();
+        Long userId = SecurityUtil.requireCurrentUserId();
         UserResponse user = userService.updateAvatar(userId, avatarUrl);
         return ResponseEntity.ok(new ApiResponse<>(true, "Avatar updated successfully!", user));
     }
@@ -74,7 +73,7 @@ public class UserController {
 
     @PutMapping("/{id}")
     public ResponseEntity<ApiResponse<UserResponse>> updateProfileAdmin(@PathVariable Long id, @Valid @RequestBody UpdateProfileRequest request) {
-        UserResponse user = userService.updateProfile(id, request);
+        UserResponse user = userService.updateProfileByAdmin(id, request);
         return ResponseEntity.ok(new ApiResponse<>(true, "Profile updated successfully by admin!", user));
     }
 

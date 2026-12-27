@@ -48,6 +48,9 @@ class UserControllerTest {
     @MockBean
     private UserService userService;
 
+    @MockBean
+    private myproject.booking_tour.security.RefreshCookieFactory refreshCookieFactory;
+
     @Autowired
     private ObjectMapper objectMapper;
 
@@ -61,10 +64,13 @@ class UserControllerTest {
         mockSecurityContext = Mockito.mock(SecurityContext.class);
         mockAuthentication = Mockito.mock(Authentication.class);
         mockUserDetails = Mockito.mock(CustomUserDetails.class);
+        Mockito.when(refreshCookieFactory.expired()).thenReturn(
+                org.springframework.http.ResponseCookie.from("refresh_token", "").maxAge(0).path("/api/auth").build());
         User user = new User();
         user.setId(10L);
 
         Mockito.when(mockUserDetails.getUser()).thenReturn(user);
+        Mockito.when(mockAuthentication.isAuthenticated()).thenReturn(true);
         Mockito.when(mockAuthentication.getPrincipal()).thenReturn(mockUserDetails);
         Mockito.when(mockSecurityContext.getAuthentication()).thenReturn(mockAuthentication);
 
@@ -125,5 +131,14 @@ class UserControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
     }
-}
 
+    /** Moi phien vua bi thu hoi: trinh duyet khong duoc giu lai cookie da chet. */
+    @Test
+    void changePassword_ShouldClearTheRefreshCookie() throws Exception {
+        mockMvc.perform(put("/api/users/profile/change-password")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"oldPassword\":\"OldPass123\",\"newPassword\":\"NewPass123\",\"confirmPassword\":\"NewPass123\"}"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie().maxAge("refresh_token", 0));
+    }
+}

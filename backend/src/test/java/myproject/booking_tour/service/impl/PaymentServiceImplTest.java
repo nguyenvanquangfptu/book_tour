@@ -34,6 +34,14 @@ class PaymentServiceImplTest {
     private PaymentMapper paymentMapper;
     @Mock
     private PayOSReconciliationService reconciliationService;
+    @Mock
+    private myproject.booking_tour.service.PayOSStatusReader payOSStatusReader;
+    @Mock
+    private myproject.booking_tour.repository.EntityLocker entityLocker;
+    @org.mockito.Spy
+    private org.springframework.transaction.support.TransactionTemplate transactionTemplate =
+            new org.springframework.transaction.support.TransactionTemplate(
+                    mock(org.springframework.transaction.PlatformTransactionManager.class));
     @Mock(answer = org.mockito.Answers.RETURNS_DEEP_STUBS)
     private PayOS payOS;
 
@@ -177,6 +185,7 @@ class PaymentServiceImplTest {
         Booking booking = bookingOwnedBy(7L, "CONFIRMED");
         booking.setApprovedAt(approvedAt);
         when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 1L)).thenReturn(Optional.of(booking));
         when(paymentRepository.save(any(Payment.class))).thenAnswer(i -> {
             Payment p = i.getArgument(0);
             p.setId(10L);
@@ -206,15 +215,6 @@ class PaymentServiceImplTest {
         return payment;
     }
 
-    // Builder cua SDK doi du moi truong @NonNull, nen dung mock thay vi dung
-    // doi tuong that chi de mang mot trang thai.
-    private static vn.payos.model.v2.paymentRequests.PaymentLink linkIn(
-            vn.payos.model.v2.paymentRequests.PaymentLinkStatus status) {
-        vn.payos.model.v2.paymentRequests.PaymentLink link = mock(vn.payos.model.v2.paymentRequests.PaymentLink.class);
-        when(link.getStatus()).thenReturn(status);
-        return link;
-    }
-
     private static vn.payos.model.webhooks.WebhookData webhookFor(long orderCode) {
         vn.payos.model.webhooks.WebhookData data = mock(vn.payos.model.webhooks.WebhookData.class);
         when(data.getOrderCode()).thenReturn(orderCode);
@@ -228,13 +228,14 @@ class PaymentServiceImplTest {
      * truoc day no van bi ghi SUCCESS chi vi don da PAID.
      */
     @Test
-    void processPayOSCallback_ShouldFollowTheLinksOwnStatus_NotTheBookings() {
+    void syncPayOSPayment_ShouldFollowTheLinksOwnStatus_NotTheBookings() {
         when(paymentRepository.findByOrderCode("1001")).thenReturn(Optional.of(pendingPayment("1001")));
-        vn.payos.model.v2.paymentRequests.PaymentLink link =
-                linkIn(vn.payos.model.v2.paymentRequests.PaymentLinkStatus.PENDING);
-        when(payOS.paymentRequests().get(1001L)).thenReturn(link);
+        when(payOSStatusReader.statusOf("1001")).thenReturn("PENDING");
 
-        paymentService.processPayOSCallback(java.util.Map.of("orderCode", "1001"));
+        assertEquals("PENDING", paymentService.syncPayOSPayment("1001"));
+
+        // Hoi PayOS dung mot lan - truoc day /verify hoi hai lan.
+        verify(payOSStatusReader, times(1)).statusOf("1001");
 
         verify(reconciliationService).applyStatus(10L, "PENDING");
         verify(paymentRepository, never()).save(any(Payment.class));
@@ -251,9 +252,7 @@ class PaymentServiceImplTest {
         vn.payos.model.webhooks.WebhookData data = webhookFor(1001L);
         when(payOS.webhooks().verify(webhook)).thenReturn(data);
         when(paymentRepository.findByOrderCode("1001")).thenReturn(Optional.of(pendingPayment("1001")));
-        vn.payos.model.v2.paymentRequests.PaymentLink link =
-                linkIn(vn.payos.model.v2.paymentRequests.PaymentLinkStatus.UNDERPAID);
-        when(payOS.paymentRequests().get(1001L)).thenReturn(link);
+        when(payOSStatusReader.statusOf("1001")).thenReturn("UNDERPAID");
 
         paymentService.processPayOSWebhook(webhook);
 
@@ -271,5 +270,172 @@ class PaymentServiceImplTest {
         paymentService.processPayOSWebhook(webhook);
 
         verifyNoInteractions(reconciliationService);
+    }
+
+    // ---------- link cu, so tien
+
+    private Payment openLink(long id, String orderCode) {
+        Payment payment = new Payment();
+        payment.setId(id);
+        payment.setOrderCode(orderCode);
+        payment.setPaymentStatus("PENDING");
+        return payment;
+    }
+
+    private void givenCreatedLink(String url) {
+        org.springframework.test.util.ReflectionTestUtils.setField(paymentService, "returnUrl", "http://localhost/payment/success");
+        org.springframework.test.util.ReflectionTestUtils.setField(paymentService, "cancelUrl", "http://localhost/payment/cancel");
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(i -> {
+            Payment p = i.getArgument(0);
+            p.setId(11L);
+            return p;
+        });
+        vn.payos.model.v2.paymentRequests.CreatePaymentLinkResponse created =
+                mock(vn.payos.model.v2.paymentRequests.CreatePaymentLinkResponse.class);
+        when(created.getCheckoutUrl()).thenReturn(url);
+        when(payOS.paymentRequests().create(any(vn.payos.model.v2.paymentRequests.CreatePaymentLinkRequest.class)))
+                .thenReturn(created);
+    }
+
+    /** Hai link song song la hai lan tra tien cho cung mot don. */
+    @Test
+    void createPaymentUrl_ShouldCloseTheOldLinkBeforeOpeningANewOne() {
+        Booking booking = bookingOwnedBy(7L, "CONFIRMED");
+        booking.setApprovedAt(java.time.LocalDateTime.now());
+        when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 1L)).thenReturn(Optional.of(booking));
+        when(paymentRepository.findOpenPayOSPayments(1L))
+                .thenReturn(java.util.List.of(openLink(10L, "1001")), java.util.List.of());
+        when(paymentRepository.findById(10L)).thenReturn(Optional.of(openLink(10L, "1001")));
+        when(payOSStatusReader.statusOf("1001")).thenReturn("PENDING");
+        givenCreatedLink("https://pay.payos.vn/web/new");
+
+        assertEquals("https://pay.payos.vn/web/new", paymentService.createPaymentUrl(1L, 7L, false));
+
+        verify(payOS.paymentRequests()).cancel(eq(1001L), anyString());
+        verify(reconciliationService).applyStatus(10L, "CANCELLED");
+    }
+
+    /** Link cu vua nhan tien: ghi nhan no, khong mo them link de khach tra lan nua. */
+    @Test
+    void createPaymentUrl_ShouldNotOpenANewLink_WhenTheOldOneWasJustPaid() {
+        Booking booking = bookingOwnedBy(7L, "CONFIRMED");
+        booking.setApprovedAt(java.time.LocalDateTime.now());
+        when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 1L)).thenReturn(Optional.of(booking));
+        when(paymentRepository.findOpenPayOSPayments(1L)).thenReturn(java.util.List.of(openLink(10L, "1001")));
+        when(paymentRepository.findById(10L)).thenReturn(Optional.of(openLink(10L, "1001")));
+        when(payOSStatusReader.statusOf("1001")).thenReturn("PAID");
+        when(reconciliationService.applyStatus(10L, "PAID")).thenAnswer(i -> {
+            booking.setStatus("PAID");
+            return true;
+        });
+
+        myproject.booking_tour.exception.BadRequestException ex = assertThrows(
+                myproject.booking_tour.exception.BadRequestException.class,
+                () -> paymentService.createPaymentUrl(1L, 7L, false));
+
+        assertTrue(ex.getMessage().contains("đã thanh toán"), ex.getMessage());
+        verify(paymentRepository, never()).save(any(Payment.class));
+    }
+
+    @Test
+    void createPaymentUrl_ShouldExplain_WhenAmountIsBelowTheGatewayMinimum() {
+        org.springframework.test.util.ReflectionTestUtils.setField(paymentService, "minAmount", 2000L);
+        Booking booking = bookingOwnedBy(7L, "CONFIRMED");
+        booking.setApprovedAt(java.time.LocalDateTime.now());
+        booking.setTotalPrice(BigDecimal.valueOf(1500));
+        when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+
+        // Phai la 400 kem ly do, khong phai loi 500 chung chung.
+        myproject.booking_tour.exception.BadRequestException ex = assertThrows(
+                myproject.booking_tour.exception.BadRequestException.class,
+                () -> paymentService.createPaymentUrl(1L, 7L, false));
+
+        assertTrue(ex.getMessage().contains("mức tối thiểu"), ex.getMessage());
+        verifyNoInteractions(payOS);
+    }
+
+    @Test
+    void createPaymentUrl_ShouldNotLeaveAnOpenPayment_WhenPayOSRefuses() {
+        Booking booking = bookingOwnedBy(7L, "CONFIRMED");
+        booking.setApprovedAt(java.time.LocalDateTime.now());
+        when(bookingRepository.findById(1L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 1L)).thenReturn(Optional.of(booking));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(i -> {
+            Payment p = i.getArgument(0);
+            p.setId(11L);
+            return p;
+        });
+        org.springframework.test.util.ReflectionTestUtils.setField(paymentService, "returnUrl", "http://localhost/a");
+        org.springframework.test.util.ReflectionTestUtils.setField(paymentService, "cancelUrl", "http://localhost/b");
+        when(payOS.paymentRequests().create(any(vn.payos.model.v2.paymentRequests.CreatePaymentLinkRequest.class)))
+                .thenThrow(new RuntimeException("payos down"));
+
+        assertThrows(RuntimeException.class, () -> paymentService.createPaymentUrl(1L, 7L, false));
+
+        verify(reconciliationService).applyStatus(11L, "FAILED");
+    }
+
+    // ---------- admin chot khoan thu thu cong
+
+    private Payment manualPayment(String paymentStatus, String bookingStatus) {
+        Payment payment = new Payment();
+        payment.setId(20L);
+        payment.setPaymentStatus(paymentStatus);
+        payment.setBooking(bookingOwnedBy(7L, bookingStatus));
+        when(paymentRepository.findById(20L)).thenReturn(Optional.of(payment));
+        when(entityLocker.lockForUpdate(Booking.class, 1L)).thenReturn(Optional.of(mockBooking));
+        when(entityLocker.lockForUpdate(Payment.class, 20L)).thenReturn(Optional.of(payment));
+        lenient().when(paymentRepository.save(payment)).thenReturn(payment);
+        return payment;
+    }
+
+    @Test
+    void updatePaymentStatus_ShouldMarkTheBookingPaid() {
+        Payment payment = manualPayment("PENDING", "CONFIRMED");
+
+        paymentService.updatePaymentStatus(20L, " success ");
+
+        assertEquals("SUCCESS", payment.getPaymentStatus());
+        assertEquals("PAID", mockBooking.getStatus());
+    }
+
+    @Test
+    void updatePaymentStatus_ShouldRejectUnknownStatus() {
+        assertThrows(myproject.booking_tour.exception.BadRequestException.class,
+                () -> paymentService.updatePaymentStatus(20L, "DONE"));
+        assertThrows(myproject.booking_tour.exception.BadRequestException.class,
+                () -> paymentService.updatePaymentStatus(20L, null));
+        verifyNoInteractions(paymentRepository, entityLocker);
+    }
+
+    @Test
+    void updatePaymentStatus_ShouldNeverUndoASuccessfulPayment() {
+        Payment payment = manualPayment("SUCCESS", "PAID");
+
+        assertThrows(myproject.booking_tour.exception.BadRequestException.class,
+                () -> paymentService.updatePaymentStatus(20L, "FAILED"));
+        assertEquals("SUCCESS", payment.getPaymentStatus());
+    }
+
+    @Test
+    void updatePaymentStatus_ShouldNotSkipApproval() {
+        Payment payment = manualPayment("PENDING", "PENDING");
+
+        assertThrows(myproject.booking_tour.exception.BadRequestException.class,
+                () -> paymentService.updatePaymentStatus(20L, "SUCCESS"));
+        assertEquals("PENDING", payment.getPaymentStatus());
+        assertEquals("PENDING", mockBooking.getStatus());
+    }
+
+    @Test
+    void updatePaymentStatus_ShouldRecordTheMoney_ButNotReviveACancelledBooking() {
+        Payment payment = manualPayment("PENDING", "CANCELLED");
+
+        paymentService.updatePaymentStatus(20L, "SUCCESS");
+
+        assertEquals("SUCCESS", payment.getPaymentStatus());
+        assertEquals("CANCELLED", mockBooking.getStatus());
     }
 }

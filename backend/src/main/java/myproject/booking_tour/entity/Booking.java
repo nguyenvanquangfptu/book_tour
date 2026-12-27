@@ -38,6 +38,17 @@ Booking {
     @Column(name = "travel_date")
     private LocalDate travelDate;
 
+    /**
+     * Ten tour va so ngay TAI LUC DAT (migration V17). Doc hai truong nay thay
+     * vi booking.getTour(): tour co the da bi sua so ngay, hoac da bi xoa mem -
+     * luc do proxy khong nap duoc.
+     */
+    @Column(name = "tour_title", length = 200)
+    private String tourTitle;
+
+    @Column(name = "duration_days")
+    private Integer durationDays;
+
     @Column(name = "approved_at")
     private LocalDateTime approvedAt;
 
@@ -63,15 +74,8 @@ Booking {
     private String note;
 
     /**
-     * Lich khoi hanh (ngay dau tien) ma booking nay chiem cho.
-     *
-     * LUU Y: mot booking thuc te chiem cho cua NHIEU dong tour_schedules - mot
-     * dong cho moi ngay trong suot thoi gian tour (xem
-     * BookingServiceImpl.validateAndDeductTourSchedule). Cot nay chi tro toi
-     * NGAY KHOI HANH, dung y nghia voi truong travelDate ben duoi, va ton tai
-     * de co khoa ngoai that thay vi lien ket ngam qua cap
-     * (tour_id, travel_date). Neu sau nay can theo doi day du ca N ngay thi
-     * phai them bang trung gian booking_schedules.
+     * Doan khoi hanh ma don nay giu cho. Huy don thi tra cho ve dung doan nay,
+     * khong tinh lai tu ngay di hay so ngay cua tour.
      */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "schedule_id")

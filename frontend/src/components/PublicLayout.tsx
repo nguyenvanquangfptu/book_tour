@@ -1,10 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import Navbar from './Navbar';
 import Footer from './Footer';
 import { useAuthStore } from '../store/useAuthStore';
 import { useCartStore } from '../store/useCartStore';
 import { useWishlistStore } from '../store/useWishlistStore';
+import PageFallback from './PageFallback';
 
 const PublicLayout: React.FC = () => {
   const isAuthenticated = useAuthStore(state => state.isAuthenticated);
@@ -26,7 +27,9 @@ const PublicLayout: React.FC = () => {
   return (
     <>
       <Navbar />
-      <Outlet />
+      <Suspense fallback={<PageFallback />}>
+        <Outlet />
+      </Suspense>
       <Footer />
     </>
   );

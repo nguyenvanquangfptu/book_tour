@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 
+@lombok.extern.slf4j.Slf4j
 @Component
 @RequiredArgsConstructor
 public class DataSeeder implements CommandLineRunner {
@@ -27,10 +28,6 @@ public class DataSeeder implements CommandLineRunner {
         }
     }
 
-    private void seedAccommodation(String name, String address, String description) {
-        // Just checking count for accommodation as before to keep it simple, or we can just leave it as count == 0
-    }
-
     @Override
     public void run(String... args) throws Exception {
         // Seed Utilities
@@ -45,7 +42,7 @@ public class DataSeeder implements CommandLineRunner {
         seedUtility("Quà tặng du lịch", "Tặng nón du lịch cao cấp hoặc quà lưu niệm");
         seedUtility("Hỗ trợ Visa", "Tư vấn và hỗ trợ thủ tục xin Visa nhanh chóng (với tour quốc tế)");
         
-        System.out.println("Seeded Utilities");
+        log.info("Seeded Utilities");
 
         // Seed Accommodations
         if (accommodationRepository.count() == 0) {
@@ -71,7 +68,7 @@ public class DataSeeder implements CommandLineRunner {
             a3.setIsActive(true);
 
             accommodationRepository.saveAll(Arrays.asList(a1, a2, a3));
-            System.out.println("Seeded Accommodations");
+            log.info("Seeded Accommodations");
         }
     }
 }

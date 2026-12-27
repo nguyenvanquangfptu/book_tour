@@ -27,73 +27,55 @@ const AboutPage: React.FC = () => {
     }
   ];
 
-  return (
-    <div className="page-wrapper">
-      {/* Page Header */}
-      <div className="page-header" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1920&q=80')" }}>
-        <div className="page-overlay"></div>
-        <h1 className="page-title animate-fade-in">{t('about.title')}</h1>
-      </div>
+  const reasons = ['bestPrice', 'fiveStarService', 'support247'];
 
-      {/* About Section */}
-      <div className="about-section container">
+  return (
+    <div>
+      <header className="page-banner">
+        <div className="container">
+          <h1>{t('about.title')}</h1>
+        </div>
+      </header>
+
+      <div className="container page">
         <div className="about-grid">
-          <div className="about-content animate-slide-up">
+          <div>
             <h2>{t('about.journeyTitle')}</h2>
             <p>{t('about.desc1')}</p>
             <p>{t('about.desc2')}</p>
-            <div style={{ marginTop: '32px', display: 'flex', gap: '24px' }}>
-              <div>
-                <h3 style={{ fontSize: '2.5rem', color: 'var(--primary)', marginBottom: '8px' }}>10k+</h3>
-                <p style={{ color: 'var(--text-secondary)', fontWeight: '600' }}>{t('about.statsCustomers')}</p>
-              </div>
-              <div>
-                <h3 style={{ fontSize: '2.5rem', color: 'var(--primary)', marginBottom: '8px' }}>500+</h3>
-                <p style={{ color: 'var(--text-secondary)', fontWeight: '600' }}>{t('about.statsDestinations')}</p>
-              </div>
+            <div className="about-stats">
+              <p><strong>10k+</strong>{t('about.statsCustomers')}</p>
+              <p><strong>500+</strong>{t('about.statsDestinations')}</p>
             </div>
           </div>
-          <div className="about-image animate-slide-up" style={{ animationDelay: '0.2s' }}>
-            <img src="https://images.unsplash.com/photo-1539635278303-d4002c07eae3?auto=format&fit=crop&w=800&q=80" alt="Travel Experience" />
-          </div>
+          <img src="https://images.unsplash.com/photo-1539635278303-d4002c07eae3?auto=format&fit=crop&w=800&q=80" alt="" />
         </div>
 
-        {/* Why Choose Us - Reuse from home features */}
-        <div style={{ marginTop: '100px', textAlign: 'center' }}>
-          <h2 style={{ fontSize: '2.5rem', color: 'var(--primary-dark)', marginBottom: '48px' }}>{t('about.whyChooseUs')}</h2>
-          <div className="features-grid">
-            <div className="feature-card glass-card">
-              <h3>{t('about.bestPrice')}</h3>
-              <p>{t('about.bestPriceDesc')}</p>
-            </div>
-            <div className="feature-card glass-card">
-              <h3>{t('about.fiveStarService')}</h3>
-              <p>{t('about.fiveStarServiceDesc')}</p>
-            </div>
-            <div className="feature-card glass-card">
-              <h3>{t('about.support247')}</h3>
-              <p>{t('about.support247Desc')}</p>
-            </div>
+        <section className="about-block">
+          <h2>{t('about.whyChooseUs')}</h2>
+          <div className="about-cards">
+            {reasons.map((key) => (
+              <div key={key} className="panel">
+                <h3>{t(`about.${key}`)}</h3>
+                <p>{t(`about.${key}Desc`)}</p>
+              </div>
+            ))}
           </div>
-        </div>
+        </section>
 
-        {/* Team Section */}
-        <div style={{ marginTop: '100px' }}>
-          <h2 style={{ fontSize: '2.5rem', color: 'var(--primary-dark)', marginBottom: '16px', textAlign: 'center' }}>{t('about.ourTeam')}</h2>
-          <p style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: '1.1rem', maxWidth: '600px', margin: '0 auto' }}>
-            {t('about.ourTeamDesc')}
-          </p>
-          
+        <section className="about-block">
+          <h2>{t('about.ourTeam')}</h2>
+          <p>{t('about.ourTeamDesc')}</p>
           <div className="team-grid">
-            {teamMembers.map((member, index) => (
-              <div key={index} className="team-member animate-slide-up" style={{ animationDelay: `${index * 0.1}s` }}>
-                <img src={member.image} alt={member.name} />
-                <h4>{member.name}</h4>
+            {teamMembers.map((member) => (
+              <div key={member.name} className="panel team-member">
+                <img src={member.image} alt="" />
+                <h3>{member.name}</h3>
                 <p>{member.role}</p>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

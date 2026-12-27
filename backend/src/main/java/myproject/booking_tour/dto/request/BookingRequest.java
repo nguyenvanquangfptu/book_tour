@@ -29,5 +29,6 @@ public class BookingRequest {
     private String customerPhone;
     private String note;
     
-    private Long voucherId;
+    /** Ma khach go o trang thanh toan. Khong nhan id: id doan duoc. */
+    private String voucherCode;
 }

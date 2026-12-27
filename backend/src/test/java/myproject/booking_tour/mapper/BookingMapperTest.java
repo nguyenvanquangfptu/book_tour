@@ -52,4 +52,20 @@ class BookingMapperTest {
         assertEquals("Nguyen Van A", bookingMapper.toResponse(bookingBy("Nguyen Van A", null)).getCustomerName());
         assertEquals("Nguyen Van A", bookingMapper.toResponse(bookingBy("Nguyen Van A", "  ")).getCustomerName());
     }
+
+    @Test
+    void tourTitle_ShouldComeFromTheBooking_EvenWhenTheTourIsGone() {
+        myproject.booking_tour.entity.Tour deleted = org.mockito.Mockito.mock(myproject.booking_tour.entity.Tour.class);
+        org.mockito.Mockito.when(deleted.getId()).thenReturn(3L);
+        org.mockito.Mockito.when(deleted.getSlug()).thenThrow(new jakarta.persistence.EntityNotFoundException());
+        Booking booking = bookingBy("Nguyen Van A", null);
+        booking.setTour(deleted);
+        booking.setTourTitle("Ha Long 2 ngay");
+
+        BookingResponse response = bookingMapper.toResponse(booking);
+
+        assertEquals("Ha Long 2 ngay", response.getTourTitle());
+        assertEquals(3L, response.getTourId());
+        assertEquals(null, response.getTourSlug());
+    }
 }

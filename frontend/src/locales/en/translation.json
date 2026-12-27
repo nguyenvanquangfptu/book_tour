@@ -10,7 +10,9 @@
     "wishlist": "Wishlist",
     "logout": "Logout",
     "login": "Login",
-    "signup": "Sign up"
+    "signup": "Sign up",
+    "cart": "Cart",
+    "menu": "Menu"
   },
   "home": {
     "heroTitle": "Discover Vietnam With Amazing Tours",
@@ -29,9 +31,7 @@
     "viewAllTours": "View All Tours",
     "testimonials": "What Our Travelers Say",
     "realExperiences": "Real experiences from our amazing customers",
-    "fallbackReview1": "What an amazing experience! The guide was extremely knowledgeable and the views in Ha Long Bay were breathtaking. Highly recommended!",
-    "fallbackReview2": "Excellent 5-star service. Everything from pickup, hotel to meals was carefully prepared. BookingTour is very professional.",
-    "fallbackReview3": "My family had the best vacation ever in Phu Quoc. The booking process was seamless and the support team was very helpful."
+    "searchTitle": "Where do you want to go?"
   },
   "footer": {
     "desc": "Discover Vietnam with our amazing tours. We provide the best experiences for your travel journey with top-notch services and affordable prices.",
@@ -49,7 +49,7 @@
     "newsletter": "Newsletter",
     "emailPlaceholder": "Your email address",
     "subscribe": "Subscribe",
-    "copyright": "BookingTour. All rights reserved. Designed with ❤️ in Vietnam."
+    "copyright": "BookTour. All rights reserved. Designed with ❤️ in Vietnam."
   },
   "auth": {
     "loginTitle": "Welcome back!",
@@ -111,11 +111,11 @@
   "about": {
     "title": "About Us",
     "journeyTitle": "Journey to bring great experiences",
-    "desc1": "BookingTour was founded with the mission of providing customers with journeys that are not just travel, but cultural experiences, self-discovery, and enjoying life to the fullest.",
+    "desc1": "BookTour was founded with the mission of providing customers with journeys that are not just travel, but cultural experiences, self-discovery, and enjoying life to the fullest.",
     "desc2": "With over 10 years of experience in the tourism industry, we are proud to be a reliable companion for thousands of travelers on every road, from blue beaches to majestic mountains.",
     "statsCustomers": "Satisfied Customers",
     "statsDestinations": "Beautiful Destinations",
-    "whyChooseUs": "Why choose BookingTour?",
+    "whyChooseUs": "Why choose BookTour?",
     "bestPrice": "Best Prices",
     "bestPriceDesc": "Committed to bringing you competitive prices and the most attractive offers in the market.",
     "fiveStarService": "5-Star Service",
@@ -136,6 +136,7 @@
     "successText": "Your message has been sent successfully!",
     "errorTitle": "Error!",
     "errorText": "An error occurred. Please try again later.",
+    "tooManyText": "You have sent too many messages. Please try again later.",
     "pageTitle": "Contact Us",
     "contactInfo": "Contact Information",
     "officeAddress": "Office Address",
@@ -165,7 +166,10 @@
     "hotel": "Hotel",
     "meals": "Meals",
     "details": "Details",
-    "bookNow": "Book Now"
+    "bookNow": "Book Now",
+    "noReviews": "No reviews yet",
+    "nextDeparture": "Next departure {{date}}",
+    "noDeparture": "No departures scheduled"
   },
   "toursPage": {
     "title": "Explore Our Tours",
@@ -186,7 +190,11 @@
     "priceHighToLow": "Price: High to Low",
     "previous": "Previous",
     "next": "Next",
-    "noToursFound": "No tours found matching your criteria."
+    "noToursFound": "No tours found matching your criteria.",
+    "priceFrom": "From",
+    "priceTo": "To",
+    "loadError": "Could not load tours.",
+    "retry": "Try again"
   },
   "tourDetail": {
     "loading": "Loading data...",
@@ -216,19 +224,12 @@
     "showAllReviews": "View all {{count}} reviews",
     "noReviews": "There are no reviews for this tour yet. Be the first to experience and review!",
     "soldOutAlert": "Tour Sold Out",
-    "soldOutText": "Sorry, this tour is currently sold out. Please choose another departure date or check out similar tours.",
-    "noDateAlert": "Error",
-    "noDateText": "Please select a departure date",
-    "noDateCartTitle": "No date selected",
-    "noDateCartText": "Please select a departure date to add to cart",
-    "invalidDateTitle": "Invalid date",
-    "invalidDateText": "Departure date must be greater than current date. Please select again.",
+    "soldOutText": "Sorry, every open departure of this tour is fully booked. Please check back later or look at similar tours.",
+    "noDateText": "Please pick a departure date from the list.",
     "successTitle": "Success!",
     "addCartSuccess": "Tour added to cart successfully!<br><br><b>Your cart currently has {{count}} tours</b>",
-    "soldOutBadge": "Sorry, this trip is fully booked!",
-    "sellingFast": "Selling fast! {{slots}} slots left",
+    "sellingFast": "Only {{slots}} seats left on this departure!",
     "soldOutGeneral": "Sorry, this tour is temporarily sold out!",
-    "slotsLeftGeneral": "Selling fast! {{slots}} slots left. Select a date to see exact availability",
     "perPerson": "/ person",
     "departureDate": "Departure Date",
     "passengers": "Number of Passengers",
@@ -239,7 +240,23 @@
     "soldOutBtn": "Sold Out",
     "bookNow": "Book Tour Now",
     "addToCart": "Add to Cart",
-    "relatedTours": "You Might Also Like"
+    "relatedTours": "You Might Also Like",
+    "saveTour": "Save",
+    "saved": "Saved",
+    "slotsForDate": "{{slots}} seats left on this departure",
+    "closeGallery": "Close",
+    "prevPhoto": "Previous photo",
+    "nextPhoto": "Next photo",
+    "noDateTitle": "No date selected",
+    "departureMonth": "Departure month",
+    "month": "{{month}}/{{year}}",
+    "seatsLeft": "{{slots}} seats left",
+    "seatsNone": "full",
+    "nextDeparture": "Next departure: {{date}}. Pick a date to see the seats left.",
+    "noDepartures": "This tour has no scheduled departures yet. Please check back later.",
+    "noDeparturesBtn": "Not Open for Booking",
+    "departuresLoading": "Loading departures...",
+    "departuresError": "Could not load the departures. Please reload the page."
   },
   "cartPage": {
     "yourCart": "Your Cart",
@@ -253,7 +270,9 @@
     "checkout": "Checkout",
     "cartTotal": "Cart Total",
     "includesAll": "Includes all selected tours",
-    "taxIncluded": "Tax included (VAT)"
+    "taxIncluded": "Tax included (VAT)",
+    "remove": "Remove from cart",
+    "return": "Return: "
   },
   "checkout": {
     "noTourInfoTitle": "No tour booking info found",
@@ -296,9 +315,14 @@
     "totalPayment": "Total Payment",
     "processing": "Processing...",
     "confirmBooking": "Confirm Booking",
-    "adminNotice": "The system will record your booking and wait for Admin approval before payment."
+    "adminNotice": "The system will record your booking and wait for Admin approval before payment.",
+    "returnDate": "Return Date:"
   },
   "payment": {
+    "redirecting": "Taking you to the PayOS payment page...",
+    "redirectErrorTitle": "Could not open the payment page",
+    "redirectError": "Could not create the payment link. Please try again later.",
+    "invalidBooking": "Invalid booking code. Please check the link in your email.",
     "verifying": "Verifying payment...",
     "successTitle": "Payment Successful!",
     "successText": "Thank you for booking the tour. Your PayOS transaction is complete and the system has recorded your payment.",
@@ -309,10 +333,11 @@
     "resultTitle": "Payment Result",
     "verifyFail": "Payment verification failed.",
     "verifyError": "Connection error when verifying payment.",
-    "exploreOthers": "Explore Other Tours"
+    "exploreOthers": "Explore Other Tours",
+    "unconfirmedTitle": "Payment not confirmed yet"
   },
   "ticketTemplate": {
-    "greatTrip": "A great trip with Booking Tour",
+    "greatTrip": "A great trip with BookTour",
     "ticketCode": "TICKET CODE",
     "passenger": "Passenger",
     "journey": "Tour / Journey",
@@ -342,7 +367,8 @@
       "saveBtn": "Save Changes",
       "savingBtn": "Saving...",
       "successMsg": "Profile updated successfully!",
-      "errorMsg": "Failed to update profile."
+      "errorMsg": "Failed to update profile.",
+      "emailNeedsPassword": "Enter your current password to confirm the new email."
     },
     "password": {
       "title": "Change Password",
@@ -353,7 +379,8 @@
       "updatingBtn": "Updating...",
       "notMatch": "New passwords do not match.",
       "successMsg": "Password changed successfully!",
-      "errorMsg": "Failed to change password. Please check your current password."
+      "errorMsg": "Failed to change password. Please check your current password.",
+      "signInAgain": "All devices have been signed out. Please sign in again with your new password."
     },
     "billing": {
       "title": "Billing & Payments",
@@ -435,29 +462,32 @@
       "q2": "2. What payment methods are accepted?",
       "a2": "We currently accept VNPay and bank transfers. All payments are securely processed.",
       "q3": "3. Can I cancel my booking?",
-      "a3": "Yes, cancellations are allowed subject to our Refund Policy. Please review the specific terms of your tour for cancellation deadlines."
+      "a3": "Yes, cancellations are allowed subject to our Refund Policy. Please review the specific terms of your tour for cancellation deadlines.",
+      "subtitle": "Answers to the most common questions about booking and payment."
     },
     "privacy": {
       "title": "Privacy Policy",
-      "intro": "At BookingTour, we take your privacy seriously. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website.",
+      "intro": "At BookTour, we take your privacy seriously. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website.",
       "h1": "Information We Collect",
       "p1": "We may collect personal identification information from Users in a variety of ways, including, but not limited to, when Users visit our site, register on the site, place an order, and in connection with other activities, services, features or resources we make available on our Site. Users may be asked for, as appropriate, name, email address, mailing address, phone number.",
       "h2": "How We Use Collected Information",
-      "p2": "BookingTour may collect and use Users personal information for the following purposes:",
+      "p2": "BookTour may collect and use Users personal information for the following purposes:",
       "li1": "To improve customer service",
       "li2": "To personalize user experience",
       "li3": "To process payments",
-      "li4": "To send periodic emails regarding their order"
+      "li4": "To send periodic emails regarding their order",
+      "subtitle": "We are committed to protecting your personal information and privacy."
     },
     "terms": {
       "title": "Terms of Service",
-      "intro": "Welcome to BookingTour. By accessing our website, you are agreeing to be bound by these terms of service, all applicable laws and regulations, and agree that you are responsible for compliance with any applicable local laws.",
+      "intro": "Welcome to BookTour. By accessing our website, you are agreeing to be bound by these terms of service, all applicable laws and regulations, and agree that you are responsible for compliance with any applicable local laws.",
       "h1": "1. Use License",
-      "p1": "Permission is granted to temporarily download one copy of the materials (information or software) on BookingTour's website for personal, non-commercial transitory viewing only.",
+      "p1": "Permission is granted to temporarily download one copy of the materials (information or software) on BookTour's website for personal, non-commercial transitory viewing only.",
       "h2": "2. Booking and Payments",
       "p2": "When you make a booking, you agree to pay the total cost of the tour including any taxes and fees. We reserve the right to cancel any booking if payment is not received in full.",
       "h3": "3. Modifications",
-      "p3": "BookingTour may revise these terms of service for its website at any time without notice. By using this website you are agreeing to be bound by the then current version of these terms of service."
+      "p3": "BookTour may revise these terms of service for its website at any time without notice. By using this website you are agreeing to be bound by the then current version of these terms of service.",
+      "subtitle": "The terms and conditions for using BookTour."
     },
     "refund": {
       "title": "Refund Policy",
@@ -466,10 +496,11 @@
       "li1": "More than 30 days before departure: 100% refund (minus transaction fees).",
       "li2": "15 to 30 days before departure: 50% refund.",
       "li3": "Less than 15 days before departure: No refund.",
-      "h2": "Cancellations by BookingTour",
+      "h2": "Cancellations by BookTour",
       "p2": "If we have to cancel a tour due to weather or unforeseen circumstances, you will receive a full 100% refund or the option to reschedule your tour at no extra cost.",
       "h3": "How to Request a Refund",
-      "p3": "Please contact our support team at vanquangqn28@gmail.com with your booking ID and reason for cancellation. Refunds take 5-7 business days to process."
+      "p3": "Please contact our support team at vanquangqn28@gmail.com with your booking ID and reason for cancellation. Refunds take 5-7 business days to process.",
+      "subtitle": "We want you to be fully satisfied. Please read the refund policy below."
     },
     "bookingModal": {
       "title": "Booking Details",
@@ -505,8 +536,9 @@
   "searchBar": {
     "where": "Where",
     "searchDestinations": "Search Destinations",
-    "departure": "Departure",
-    "return": "Return",
-    "guests": "Guests"
+    "departure": "Leave from",
+    "return": "Back by",
+    "guests": "Guests",
+    "anyGuests": "Any"
   }
 }

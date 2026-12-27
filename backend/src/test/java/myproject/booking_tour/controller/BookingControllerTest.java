@@ -65,6 +65,7 @@ class BookingControllerTest {
         user.setId(10L);
 
         Mockito.when(mockUserDetails.getUser()).thenReturn(user);
+        Mockito.when(mockAuthentication.isAuthenticated()).thenReturn(true);
         Mockito.when(mockAuthentication.getPrincipal()).thenReturn(mockUserDetails);
         Mockito.when(mockSecurityContext.getAuthentication()).thenReturn(mockAuthentication);
 

@@ -35,7 +35,6 @@ class TourRepositoryTest {
         testTour.setTourType("Adventure");
         testTour.setTransport("Bus");
         testTour.setPrice(BigDecimal.valueOf(100));
-        testTour.setAvailableSlots(10);
         testTour.setStatus("ACTIVE");
         testTour.setIsDeleted(false);
         tourRepository.save(testTour);
@@ -151,5 +150,8 @@ class TourRepositoryTest {
         
         Tour restored = tourRepository.findById(testTour.getId()).orElseThrow();
         assertThat(restored.getIsDeleted()).isFalse();
+        // Khong ban lai ngay: noi luu tru co the da bi tat trong luc tour nam
+        // trong thung rac, admin phai tu mo ban qua changeStatus.
+        assertThat(restored.getStatus()).isEqualTo("INACTIVE");
     }
 }

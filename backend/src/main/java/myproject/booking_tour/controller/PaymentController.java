@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 import myproject.booking_tour.dto.request.PaymentRequest;
 import myproject.booking_tour.dto.response.ApiResponse;
 import myproject.booking_tour.dto.response.PaymentResponse;
-import myproject.booking_tour.security.CustomUserDetails;
+import myproject.booking_tour.security.SecurityUtil;
 import myproject.booking_tour.service.PaymentService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,14 +19,6 @@ public class PaymentController {
 
     private final PaymentService paymentService;
 
-    private CustomUserDetails getCurrentUserDetails() {
-        org.springframework.security.core.Authentication authentication = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        if (authentication != null && authentication.getPrincipal() instanceof CustomUserDetails) {
-            return (CustomUserDetails) authentication.getPrincipal();
-        }
-        throw new myproject.booking_tour.exception.BadRequestException("User is not authenticated");
-    }
-
     @PostMapping
     public ResponseEntity<ApiResponse<PaymentResponse>> createPayment(@Valid @RequestBody PaymentRequest request) {
         PaymentResponse response = paymentService.createPayment(request);
@@ -35,17 +27,17 @@ public class PaymentController {
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<PaymentResponse>> getPaymentById(@PathVariable Long id) {
-        CustomUserDetails userDetails = getCurrentUserDetails();
-        boolean isAdmin = "ADMIN".equals(userDetails.getUser().getRole().getName());
-        PaymentResponse response = paymentService.getPaymentById(id, userDetails.getUser().getId(), isAdmin);
+        Long userId = SecurityUtil.requireCurrentUserId();
+        boolean isAdmin = SecurityUtil.isAdmin();
+        PaymentResponse response = paymentService.getPaymentById(id, userId, isAdmin);
         return ResponseEntity.ok(new ApiResponse<>(true, "Payment invoice details retrieved successfully!", response));
     }
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<PaymentResponse>>> getAllPayments() {
-        CustomUserDetails userDetails = getCurrentUserDetails();
-        boolean isAdmin = "ADMIN".equals(userDetails.getUser().getRole().getName());
-        List<PaymentResponse> list = paymentService.getAllPayments(userDetails.getUser().getId(), isAdmin);
+        Long userId = SecurityUtil.requireCurrentUserId();
+        boolean isAdmin = SecurityUtil.isAdmin();
+        List<PaymentResponse> list = paymentService.getAllPayments(userId, isAdmin);
         return ResponseEntity.ok(new ApiResponse<>(true, "All payment invoices retrieved successfully!", list));
     }
 
@@ -59,9 +51,9 @@ public class PaymentController {
 
     @GetMapping("/create-payos-url")
     public ResponseEntity<ApiResponse<String>> createPayOSUrl(@RequestParam Long bookingId) {
-        CustomUserDetails userDetails = getCurrentUserDetails();
-        boolean isAdmin = "ADMIN".equals(userDetails.getUser().getRole().getName());
-        String paymentUrl = paymentService.createPaymentUrl(bookingId, userDetails.getUser().getId(), isAdmin);
+        Long userId = SecurityUtil.requireCurrentUserId();
+        boolean isAdmin = SecurityUtil.isAdmin();
+        String paymentUrl = paymentService.createPaymentUrl(bookingId, userId, isAdmin);
         if (paymentUrl != null && paymentUrl.startsWith("ERROR:")) {
             return ResponseEntity.badRequest().body(new ApiResponse<>(false, paymentUrl, null));
         }

@@ -68,14 +68,20 @@ const refreshAccessToken = (): Promise<string> => {
         // làm mới đầu tiên (15 phút) và một lần tải lại trang, user.id thành
         // undefined — nút sửa đánh giá của chính mình biến mất, trừ khi so theo
         // username.
-        localStorage.setItem('user', JSON.stringify({
+        const user = {
           id: payload.userId,
           username: payload.username,
           role: payload.role,
           fullName: payload.fullName,
           email: payload.email,
           avatarUrl: payload.avatar,
-        }));
+        };
+        localStorage.setItem('user', JSON.stringify(user));
+        // Chỉ ghi localStorage thì tên và ảnh trên màn hình vẫn là bản cũ tới khi
+        // tải lại trang. Import động vì useAuthStore import ngược lại file này.
+        void import('../store/useAuthStore').then(({ useAuthStore }) => {
+          useAuthStore.getState().updateUser({ ...user, avatar: user.avatarUrl });
+        });
         return token;
       })
       .finally(() => {
@@ -89,8 +95,17 @@ const refreshAccessToken = (): Promise<string> => {
 const hardLogout = () => {
   localStorage.removeItem('token');
   localStorage.removeItem('user');
-  if (window.location.pathname !== '/login') {
-    window.location.href = '/login';
+  const { pathname, search } = window.location;
+  if (pathname !== '/login') {
+    // Nhớ trang đang mở để đăng nhập xong quay lại đúng đó, giống ProtectedRoute.
+    // Cất trong history.state.usr - nơi React Router đọc ra location.state - chứ
+    // không đưa lên URL: nằm trên URL thì ai cũng gài được một địa chỉ lạ vào.
+    // Trừ hai trang dành cho người chưa đăng nhập: đăng nhập xong thì về trang chủ.
+    const from = ['/register', '/forgot-password'].includes(pathname)
+      ? undefined
+      : { pathname, search, state: window.history.state?.usr };
+    window.history.replaceState({ usr: { from } }, '', '/login');
+    window.location.reload();
   }
 };
 
