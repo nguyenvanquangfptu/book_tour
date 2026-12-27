@@ -5,6 +5,7 @@ import { UserService } from '../../services/UserService';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { isValidEmail } from '../../utils/validation';
 import { findOversizedFiles, oversizedFilesMessage } from '../../utils/uploadLimits';
 
 interface UserInfoTabProps {
@@ -84,7 +85,7 @@ const UserInfoTab: React.FC<UserInfoTabProps> = ({ initialProfile, setMessage })
     updateProfileMutation.mutate(profile);
   };
 
-  const isEmailInvalid = profile.email.length > 0 && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.(com|vn|net|org|edu|gov|info|io)$/.test(profile.email);
+  const isEmailInvalid = profile.email.length > 0 && !isValidEmail(profile.email);
   const isPhoneInvalid = profile.phone.length > 0 && !/^(0|\+84)[0-9]{9}$/.test(profile.phone);
   const isFormInvalid = isEmailInvalid || isPhoneInvalid;
 
@@ -110,7 +111,7 @@ const UserInfoTab: React.FC<UserInfoTabProps> = ({ initialProfile, setMessage })
         </div>
         <div className="input-group">
           <label className="input-label">{t('profile.userInfo.email')}</label>
-          <input type="email" className="input-field" value={profile.email} onChange={e => setProfile({...profile, email: e.target.value})} pattern="^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.(com|vn|net|org|edu|gov|info|io)$" title="Vui lòng nhập đúng định dạng email hợp lệ" autoComplete="off" required />
+          <input type="email" className="input-field" value={profile.email} onChange={e => setProfile({...profile, email: e.target.value})} autoComplete="off" required />
           {isEmailInvalid && <span className="field-error">Vui lòng nhập email hợp lệ (vd: abc@gmail.com).</span>}
         </div>
         <div className="input-group">

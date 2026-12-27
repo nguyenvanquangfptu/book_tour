@@ -3,6 +3,7 @@ import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { FaChevronLeft, FaShieldAlt, FaCheckCircle } from 'react-icons/fa';
 import Swal from 'sweetalert2';
 import { formatPrice } from '../utils/formatPrice';
+import { isValidEmail } from '../utils/validation';
 import { BookingService } from '../services/BookingService';
 import { VoucherService } from '../services/VoucherService';
 import { useCartStore } from '../store/useCartStore';
@@ -178,7 +179,7 @@ const Checkout: React.FC = () => {
     }
   };
 
-  const isEmailInvalid = formData.email.length > 0 && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.(com|vn|net|org|edu|gov|info|io)$/.test(formData.email);
+  const isEmailInvalid = formData.email.length > 0 && !isValidEmail(formData.email);
   const isPhoneInvalid = formData.phone.length > 0 && !/^(0|\+84)[0-9]{9}$/.test(formData.phone);
   const isFormInvalid = isEmailInvalid || isPhoneInvalid;
 
