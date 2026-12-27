@@ -181,6 +181,54 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(response, headers, HttpStatus.METHOD_NOT_ALLOWED);
     }
 
+    /**
+     * Rang buoc dat thang tren tham so cua controller (@RequestParam @Email ...).
+     * Spring 6.1 tu kiem tra ma khong can @Validated, va nem ngoai le NAY chu
+     * khong phai ConstraintViolationException.
+     */
+    @ExceptionHandler(org.springframework.web.method.annotation.HandlerMethodValidationException.class)
+    public ResponseEntity<ApiResponse<?>> handleParameterValidation(
+            org.springframework.web.method.annotation.HandlerMethodValidationException ex) {
+        String errorMessage = ex.getAllErrors().stream()
+                .map(org.springframework.context.MessageSourceResolvable::getDefaultMessage)
+                .distinct()
+                .collect(Collectors.joining(" "));
+        log.warn("Lỗi validation tham số: {}", errorMessage);
+        return new ResponseEntity<>(new ApiResponse<>(false, errorMessage, null), HttpStatus.BAD_REQUEST);
+    }
+
+    /** Thieu tham so, thieu file, thieu header, thieu cookie. */
+    @ExceptionHandler({
+            org.springframework.web.bind.ServletRequestBindingException.class,
+            org.springframework.web.multipart.support.MissingServletRequestPartException.class})
+    public ResponseEntity<ApiResponse<?>> handleMissingInput(Exception ex) {
+        log.warn("Yêu cầu thiếu dữ liệu: {}", ex.getMessage());
+        return new ResponseEntity<>(new ApiResponse<>(false, "Yêu cầu thiếu dữ liệu bắt buộc.", null), HttpStatus.BAD_REQUEST);
+    }
+
+    /** Body khong phai JSON hop le, hoac mot truong sai kieu (ngay thang go sai). */
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResponse<?>> handleUnreadableBody(
+            org.springframework.http.converter.HttpMessageNotReadableException ex) {
+        log.warn("Không đọc được dữ liệu gửi lên: {}", ex.getMessage());
+        return new ResponseEntity<>(new ApiResponse<>(false, "Dữ liệu gửi lên không đúng định dạng.", null), HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ApiResponse<?>> handleUnsupportedMediaType(
+            org.springframework.web.HttpMediaTypeNotSupportedException ex) {
+        log.warn("Kiểu dữ liệu không được hỗ trợ: {}", ex.getContentType());
+        return new ResponseEntity<>(new ApiResponse<>(false, "Kiểu dữ liệu gửi lên không được hỗ trợ.", null),
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE);
+    }
+
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public ResponseEntity<ApiResponse<?>> handleUnknownPath(
+            org.springframework.web.servlet.resource.NoResourceFoundException ex) {
+        log.warn("Không có đường dẫn {} {}", ex.getHttpMethod(), ex.getResourcePath());
+        return new ResponseEntity<>(new ApiResponse<>(false, "Đường dẫn không tồn tại.", null), HttpStatus.NOT_FOUND);
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<?>> handleGeneralException(Exception ex) {
         log.error("Lỗi hệ thống nghiêm trọng: ", ex);

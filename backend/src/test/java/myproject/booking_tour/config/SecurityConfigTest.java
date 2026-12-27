@@ -118,4 +118,22 @@ class SecurityConfigTest {
         mockMvc.perform(get("/api/vouchers").header("Authorization", bearer(adminUsername)))
                 .andExpect(status().isOk());
     }
+    /** Loi cua ben goi phai la 4xx. Truoc day ca nam deu la 500 kem stack trace. */
+    @Test
+    void callerMistakes_ShouldNotLookLikeServerErrors() throws Exception {
+        var post = "/api/auth/login";
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/forgot-password"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/forgot-password")
+                        .param("email", "khong-phai-email"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(post)
+                        .contentType("application/json").content("{hong"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(post)
+                        .contentType("text/plain").content("x"))
+                .andExpect(status().isUnsupportedMediaType());
+        mockMvc.perform(get("/api/auth/khong-co-duong-dan-nay"))
+                .andExpect(status().isNotFound());
+    }
 }
