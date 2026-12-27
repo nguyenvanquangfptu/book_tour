@@ -4,12 +4,14 @@ import { FaUser, FaLock, FaSignInAlt, FaEye, FaEyeSlash } from 'react-icons/fa';
 import { GoogleLogin } from '@react-oauth/google';
 import { AuthService } from '../services/AuthService';
 import { useAuthStore } from '../store/useAuthStore';
+import { useFinishLogin } from '../hooks/useFinishLogin';
 import { useTranslation } from 'react-i18next';
 import '../styles/auth.css';
 
 const Login: React.FC = () => {
   const { t } = useTranslation();
   const { login } = useAuthStore();
+  const finishLogin = useFinishLogin();
   const [formData, setFormData] = useState({
     username: '',
     password: ''
@@ -41,9 +43,7 @@ const Login: React.FC = () => {
           email: data.email,
           avatarUrl: data.avatar
         }, data.token);
-        
-        // Chuyển hướng về trang chủ
-        window.location.href = '/';
+        finishLogin();
       }
     } catch (err: any) {
       const errorMsg = err.response?.data?.message || err.message || t('auth.loginFail');
@@ -68,7 +68,7 @@ const Login: React.FC = () => {
           email: data.email,
           avatarUrl: data.avatar
         }, data.token);
-        window.location.href = '/';
+        finishLogin();
       }
     } catch (err: any) {
       console.error('Google login error full details:', err);

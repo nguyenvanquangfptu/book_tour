@@ -58,9 +58,9 @@ const App: React.FC = () => {
                     <Route path="/about" element={<AboutPage />} />
                     <Route path="/contact" element={<ContactPage />} />
                     <Route path="/tours/:slug" element={<TourDetail />} />
-                    <Route path="/checkout/:id" element={<Checkout />} />
-                    <Route path="/cart" element={<CartPage />} />
                     <Route element={<ProtectedRoute />}>
+                      <Route path="/checkout/:id" element={<Checkout />} />
+                      <Route path="/cart" element={<CartPage />} />
                       <Route path="/profile" element={<ProfilePage />} />
                     </Route>
                     <Route path="/payment/success" element={<PaymentSuccess />} />
