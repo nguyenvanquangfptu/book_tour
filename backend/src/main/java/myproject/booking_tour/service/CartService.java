@@ -60,6 +60,16 @@ public class CartService {
                 .orElseThrow(() -> new myproject.booking_tour.exception.ResourceNotFoundException(
                         "Tour not found with id: " + request.getTourId()));
 
+        // Cung dieu kien voi luc dat that (BookingServiceImpl.createBooking).
+        // Thieu chot nay thi khach bo duoc tour da ngung ban vao gio, dien het
+        // thong tin roi moi bi tu choi o buoc cuoi.
+        if (!"ACTIVE".equals(tour.getStatus())) {
+            throw new myproject.booking_tour.exception.BadRequestException("Tour này hiện không nhận đặt chỗ.");
+        }
+        if (request.getStartDate().isBefore(java.time.LocalDate.now())) {
+            throw new myproject.booking_tour.exception.BadRequestException("Ngày khởi hành không được nằm trong quá khứ.");
+        }
+
         Optional<CartItem> existingItem = cart.getItems().stream()
                 .filter(item -> item.getTour().getId().equals(tour.getId()) && item.getStartDate().equals(request.getStartDate()))
                 .findFirst();
@@ -125,7 +135,14 @@ public class CartService {
     private CartResponse mapToCartResponse(Cart cart) {
         CartResponse response = new CartResponse();
         response.setId(cart.getId());
-        response.setItems(cart.getItems().stream().map(this::mapToCartItemResponse).collect(Collectors.toList()));
+        // Bo qua mon co tour da bi xoa mem. Truoc day chi mot mon nhu vay la ca gio
+        // hang tra ve 500, va khach khong mo duoc gio de bo no ra.
+        java.util.Set<Long> existingTourIds = tourRepository
+                .findAllById(cart.getItems().stream().map(item -> item.getTour().getId()).distinct().toList())
+                .stream().map(Tour::getId).collect(Collectors.toSet());
+        response.setItems(cart.getItems().stream()
+                .filter(item -> existingTourIds.contains(item.getTour().getId()))
+                .map(this::mapToCartItemResponse).collect(Collectors.toList()));
         return response;
     }
 
