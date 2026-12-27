@@ -46,7 +46,7 @@
         <h2>Đơn Đặt Tour Đã Bị Hủy Tự Động</h2>
         <p>Xin chào <strong th:text="${customerName}">Khách hàng</strong>,</p>
         
-        <p>Hệ thống của chúng tôi thông báo rằng đơn đặt tour của bạn đã bị <strong>hủy tự động</strong> do quá thời hạn thanh toán (24 giờ) kể từ khi được admin duyệt.</p>
+        <p>Hệ thống của chúng tôi thông báo rằng đơn đặt tour của bạn đã bị <strong>hủy tự động</strong> <span th:text="${reason}">do quá thời hạn</span>.</p>
         
         <div class="details">
             <p><strong>Mã đơn hàng:</strong> <span th:text="${bookingId}"></span></p>

@@ -10,9 +10,11 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
- * Huy tu dong cac don da duoc duyet nhung khach khong thanh toan dung han.
+ * Huy tu dong cac don giu cho qua lau: da duyet ma khach khong thanh toan dung
+ * han, hoac cho duyet ma khong ai duyet.
  *
  * TRUOC DAY CO HAI BAN CUA VIEC NAY, VA CA HAI DEU HONG THEO MOT KIEU RIENG:
  *
@@ -47,25 +49,34 @@ public class BookingScheduler {
 
     @Scheduled(fixedRate = 3600000) // moi gio
     public void cancelUnpaidBookings() {
-        List<Booking> confirmed = bookingRepository.findByStatus("CONFIRMED");
-        if (confirmed.isEmpty()) {
+        LocalDateTime deadline = LocalDateTime.now().minusHours(BookingAutoCancelService.PAYMENT_GRACE_HOURS);
+        sweep("CONFIRMED", "qua han thanh toan", id -> autoCancelService.cancelIfStillOverdue(id, deadline));
+    }
+
+    @Scheduled(fixedRate = 3600000) // moi gio
+    public void cancelUnapprovedBookings() {
+        sweep("PENDING", "qua han cho duyet", autoCancelService::cancelIfApprovalOverdue);
+    }
+
+    private void sweep(String status, String reason, Predicate<Long> cancelIfOverdue) {
+        List<Booking> bookings = bookingRepository.findByStatus(status);
+        if (bookings.isEmpty()) {
             return;
         }
 
-        LocalDateTime deadline = LocalDateTime.now().minusHours(BookingAutoCancelService.PAYMENT_GRACE_HOURS);
-        log.info("[HuyDonQuaHan] Bat dau kiem tra {} don da duyet...", confirmed.size());
+        log.info("[HuyDonQuaHan] Bat dau kiem tra {} don {}...", bookings.size(), status);
 
         int cancelled = 0;
         int failed = 0;
 
-        for (Booking booking : confirmed) {
+        for (Booking booking : bookings) {
             // Chi lay id o day. Moi thu khac (user, tour) deu la lien ket LAZY,
             // doc o ngoai transaction se no LazyInitializationException.
             Long bookingId = booking.getId();
             try {
-                if (autoCancelService.cancelIfStillOverdue(bookingId, deadline)) {
+                if (cancelIfOverdue.test(bookingId)) {
                     cancelled++;
-                    log.info("[HuyDonQuaHan] Da huy don #{} do qua han thanh toan.", bookingId);
+                    log.info("[HuyDonQuaHan] Da huy don #{} do {}.", bookingId, reason);
                 }
             } catch (Exception e) {
                 // Bat o day an toan: transaction cua don nay da dong lai truoc
@@ -76,7 +87,7 @@ public class BookingScheduler {
             }
         }
 
-        log.info("[HuyDonQuaHan] Hoan tat: {} don bi huy, {} loi, {} van con han.",
-                cancelled, failed, confirmed.size() - cancelled - failed);
+        log.info("[HuyDonQuaHan] Hoan tat {}: {} don bi huy, {} loi, {} van con han.",
+                status, cancelled, failed, bookings.size() - cancelled - failed);
     }
 }

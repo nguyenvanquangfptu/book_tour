@@ -112,4 +112,16 @@ class BookingSchedulerTest {
 
         verify(bookingRepository, never()).findByStatus("APPROVED");
     }
+
+    @Test
+    void shouldAlsoSweepBookingsNobodyApproved() {
+        Booking pending = new Booking();
+        pending.setId(7L);
+        when(bookingRepository.findByStatus("PENDING")).thenReturn(List.of(pending));
+        when(autoCancelService.cancelIfApprovalOverdue(7L)).thenReturn(true);
+
+        scheduler.cancelUnapprovedBookings();
+
+        verify(autoCancelService).cancelIfApprovalOverdue(7L);
+    }
 }

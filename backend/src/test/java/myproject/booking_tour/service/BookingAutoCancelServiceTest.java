@@ -3,7 +3,7 @@ package myproject.booking_tour.service;
 import myproject.booking_tour.entity.Booking;
 import myproject.booking_tour.entity.Tour;
 import myproject.booking_tour.entity.User;
-import myproject.booking_tour.repository.BookingRepository;
+import myproject.booking_tour.repository.EntityLocker;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -27,7 +27,7 @@ import static org.mockito.Mockito.*;
 class BookingAutoCancelServiceTest {
 
     @Mock
-    private BookingRepository bookingRepository;
+    private EntityLocker entityLocker;
 
     @Mock
     private BookingService bookingService;
@@ -57,6 +57,7 @@ class BookingAutoCancelServiceTest {
         booking.setId(42L);
         booking.setUser(owner);
         booking.setTour(tour);
+        booking.setTourTitle("Tour Đà Lạt");
         booking.setStatus("CONFIRMED");
         booking.setApprovedAt(LocalDateTime.now().minusDays(3));
 
@@ -67,7 +68,7 @@ class BookingAutoCancelServiceTest {
 
     @Test
     void shouldCancelAndNotify_WhenOverdue() throws Exception {
-        when(bookingRepository.findById(42L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 42L)).thenReturn(Optional.of(booking));
 
         boolean cancelled = autoCancelService.cancelIfStillOverdue(42L, deadline);
 
@@ -84,7 +85,7 @@ class BookingAutoCancelServiceTest {
         // đã chuyển đơn sang PAID. Bản cũ không kiểm tra lại và sẽ hủy thẳng một
         // đơn vừa được trả tiền xong.
         booking.setStatus("PAID");
-        when(bookingRepository.findById(42L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 42L)).thenReturn(Optional.of(booking));
 
         boolean cancelled = autoCancelService.cancelIfStillOverdue(42L, deadline);
 
@@ -96,7 +97,7 @@ class BookingAutoCancelServiceTest {
     @Test
     void shouldNotCancel_WhenStillInsideGracePeriod() {
         booking.setApprovedAt(LocalDateTime.now().minusHours(1));
-        when(bookingRepository.findById(42L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 42L)).thenReturn(Optional.of(booking));
 
         boolean cancelled = autoCancelService.cancelIfStillOverdue(42L, deadline);
 
@@ -108,7 +109,7 @@ class BookingAutoCancelServiceTest {
     void shouldFallBackToBookingDate_WhenApprovedAtIsMissing() {
         booking.setApprovedAt(null);
         booking.setBookingDate(LocalDateTime.now().minusDays(3));
-        when(bookingRepository.findById(42L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 42L)).thenReturn(Optional.of(booking));
 
         assertTrue(autoCancelService.cancelIfStillOverdue(42L, deadline));
         verify(bookingService).cancelBookingBySystem(eq(42L), anyString());
@@ -116,7 +117,7 @@ class BookingAutoCancelServiceTest {
 
     @Test
     void shouldDoNothing_WhenBookingDisappeared() {
-        when(bookingRepository.findById(42L)).thenReturn(Optional.empty());
+        when(entityLocker.lockForUpdate(Booking.class, 42L)).thenReturn(Optional.empty());
 
         assertFalse(autoCancelService.cancelIfStillOverdue(42L, deadline));
         verifyNoInteractions(bookingService);
@@ -125,11 +126,56 @@ class BookingAutoCancelServiceTest {
     @Test
     void shouldStillReportCancelled_WhenEmailFails() throws Exception {
         // Đơn đã hủy xong rồi; gửi mail hỏng không được kéo cả transaction xuống.
-        when(bookingRepository.findById(42L)).thenReturn(Optional.of(booking));
+        when(entityLocker.lockForUpdate(Booking.class, 42L)).thenReturn(Optional.of(booking));
         doThrow(new RuntimeException("SMTP down")).when(emailService)
                 .sendMessageUsingThymeleafTemplate(anyString(), anyString(), anyString(), anyMap());
 
         assertTrue(autoCancelService.cancelIfStillOverdue(42L, deadline));
         verify(bookingService).cancelBookingBySystem(eq(42L), anyString());
+    }
+
+    // ---------- don cho duyet
+
+    private void pendingSince(LocalDateTime bookedAt, java.time.LocalDate travelDate) {
+        booking.setStatus("PENDING");
+        booking.setApprovedAt(null);
+        booking.setBookingDate(bookedAt);
+        booking.setTravelDate(travelDate);
+        when(entityLocker.lockForUpdate(Booking.class, 42L)).thenReturn(Optional.of(booking));
+    }
+
+    @Test
+    void pending_ShouldBeCancelled_After48Hours() throws Exception {
+        pendingSince(LocalDateTime.now().minusHours(49), java.time.LocalDate.now().plusDays(30));
+
+        assertTrue(autoCancelService.cancelIfApprovalOverdue(42L));
+
+        verify(bookingService).cancelBookingBySystem(eq(42L), anyString());
+        verify(emailService).sendMessageUsingThymeleafTemplate(
+                eq("khach@test.com"), anyString(), eq("booking-cancelled-auto"), anyMap());
+    }
+
+    @Test
+    void pending_ShouldBeKept_Within48Hours() {
+        pendingSince(LocalDateTime.now().minusHours(47), java.time.LocalDate.now().plusDays(30));
+
+        assertFalse(autoCancelService.cancelIfApprovalOverdue(42L));
+        verifyNoInteractions(bookingService, emailService);
+    }
+
+    @Test
+    void pending_ShouldBeCancelled_OnceDepartureDateHasPassed() {
+        pendingSince(LocalDateTime.now().minusHours(5), java.time.LocalDate.now().minusDays(1));
+
+        assertTrue(autoCancelService.cancelIfApprovalOverdue(42L));
+    }
+
+    @Test
+    void pending_ShouldBeLeftAlone_WhenAdminJustApprovedIt() {
+        pendingSince(LocalDateTime.now().minusHours(49), java.time.LocalDate.now().plusDays(30));
+        booking.setStatus("CONFIRMED");
+
+        assertFalse(autoCancelService.cancelIfApprovalOverdue(42L));
+        verifyNoInteractions(bookingService, emailService);
     }
 }
