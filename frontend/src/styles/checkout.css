@@ -70,6 +70,10 @@
   font-size: 0.9rem;
 }
 
+.cart-item__info .field-error {
+  color: var(--danger);
+}
+
 .cart-item__side {
   display: flex;
   flex-direction: column;

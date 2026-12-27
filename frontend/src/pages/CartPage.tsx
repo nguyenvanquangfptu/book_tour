@@ -1,15 +1,21 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useCartStore as useCart } from '../store/useCartStore';
 import { useNavigate } from 'react-router-dom';
 import { FaTrash, FaShoppingCart } from 'react-icons/fa';
 import { formatPrice } from '../utils/formatPrice';
+import { formatDate } from '../utils/formatDate';
 import { useTranslation } from 'react-i18next';
 import '../styles/checkout.css';
 
 const CartPage: React.FC = () => {
   const { t } = useTranslation();
-  const { cart, removeFromCart, getCartCount } = useCart();
+  const { cart, fetchCart, removeFromCart, getCartCount } = useCart();
   const navigate = useNavigate();
+
+  // Đoàn có thể đã đóng hoặc hết chỗ từ lúc giỏ được nạp.
+  useEffect(() => {
+    fetchCart();
+  }, [fetchCart]);
 
   const handleCheckout = (item: any) => {
     navigate(`/checkout/${item.tourId}`, {
@@ -20,13 +26,14 @@ const CartPage: React.FC = () => {
         tourTitle: item.tourTitle,
         guests: item.guests,
         startDate: item.startDate,
+        returnDate: item.returnDate,
         totalPrice: item.price * item.guests
       }
     });
   };
 
   const calculateTotal = () => {
-    return cart.reduce((total, item) => total + (item.price * item.guests), 0);
+    return cart.filter((item) => !item.unavailableReason).reduce((total, item) => total + (item.price * item.guests), 0);
   };
 
   return (
@@ -50,9 +57,11 @@ const CartPage: React.FC = () => {
                   <img src={item.imageUrl} alt="" />
                   <div className="cart-item__info">
                     <h2>{item.tourTitle}</h2>
-                    <p>{t('cartPage.departure')}<strong>{item.startDate}</strong></p>
+                    <p>{t('cartPage.departure')}<strong>{formatDate(item.startDate)}</strong></p>
+                    {item.returnDate && <p>{t('cartPage.return')}<strong>{formatDate(item.returnDate)}</strong></p>}
                     <p>{t('cartPage.guests')}<strong>{item.guests}</strong></p>
                     <p>{t('cartPage.unitPrice')}{formatPrice(item.price)}</p>
+                    {item.unavailableReason && <p className="field-error">{item.unavailableReason}</p>}
                   </div>
                   <div className="cart-item__side">
                     <strong>{formatPrice(item.price * item.guests)}</strong>
@@ -74,7 +83,7 @@ const CartPage: React.FC = () => {
                       >
                         <FaTrash aria-hidden="true" />
                       </button>
-                      <button type="button" className="btn btn-cta" onClick={() => handleCheckout(item)}>
+                      <button type="button" className="btn btn-cta" disabled={!!item.unavailableReason} onClick={() => handleCheckout(item)}>
                         {t('cartPage.checkout')}
                       </button>
                     </div>

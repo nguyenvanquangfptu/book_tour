@@ -166,7 +166,9 @@
     "meals": "Meals",
     "details": "Details",
     "bookNow": "Book Now",
-    "noReviews": "No reviews yet"
+    "noReviews": "No reviews yet",
+    "nextDeparture": "Next departure {{date}}",
+    "noDeparture": "No departures scheduled"
   },
   "toursPage": {
     "title": "Explore Our Tours",
@@ -221,19 +223,12 @@
     "showAllReviews": "View all {{count}} reviews",
     "noReviews": "There are no reviews for this tour yet. Be the first to experience and review!",
     "soldOutAlert": "Tour Sold Out",
-    "soldOutText": "Sorry, this tour is currently sold out. Please choose another departure date or check out similar tours.",
-    "noDateAlert": "Error",
-    "noDateText": "Please select a departure date",
-    "noDateCartTitle": "No date selected",
-    "noDateCartText": "Please select a departure date to add to cart",
-    "invalidDateTitle": "Invalid date",
-    "invalidDateText": "Departure date must be greater than current date. Please select again.",
+    "soldOutText": "Sorry, every open departure of this tour is fully booked. Please check back later or look at similar tours.",
+    "noDateText": "Please pick a departure date from the list.",
     "successTitle": "Success!",
     "addCartSuccess": "Tour added to cart successfully!<br><br><b>Your cart currently has {{count}} tours</b>",
-    "soldOutBadge": "Sorry, this trip is fully booked!",
-    "sellingFast": "Selling fast! {{slots}} slots left",
+    "sellingFast": "Only {{slots}} seats left on this departure!",
     "soldOutGeneral": "Sorry, this tour is temporarily sold out!",
-    "slotsLeftGeneral": "Selling fast! {{slots}} slots left. Select a date to see exact availability",
     "perPerson": "/ person",
     "departureDate": "Departure Date",
     "passengers": "Number of Passengers",
@@ -247,11 +242,20 @@
     "relatedTours": "You Might Also Like",
     "saveTour": "Save",
     "saved": "Saved",
-    "slotsForDate": "{{slots}} spots left on this date",
-    "slotsGeneral": "{{slots}} spots left. Pick a date to see the exact number",
+    "slotsForDate": "{{slots}} seats left on this departure",
     "closeGallery": "Close",
     "prevPhoto": "Previous photo",
-    "nextPhoto": "Next photo"
+    "nextPhoto": "Next photo",
+    "noDateTitle": "No date selected",
+    "departureMonth": "Departure month",
+    "month": "{{month}}/{{year}}",
+    "seatsLeft": "{{slots}} seats left",
+    "seatsNone": "full",
+    "nextDeparture": "Next departure: {{date}}. Pick a date to see the seats left.",
+    "noDepartures": "This tour has no scheduled departures yet. Please check back later.",
+    "noDeparturesBtn": "Not Open for Booking",
+    "departuresLoading": "Loading departures...",
+    "departuresError": "Could not load the departures. Please reload the page."
   },
   "cartPage": {
     "yourCart": "Your Cart",
@@ -266,7 +270,8 @@
     "cartTotal": "Cart Total",
     "includesAll": "Includes all selected tours",
     "taxIncluded": "Tax included (VAT)",
-    "remove": "Remove from cart"
+    "remove": "Remove from cart",
+    "return": "Return: "
   },
   "checkout": {
     "noTourInfoTitle": "No tour booking info found",
@@ -309,7 +314,8 @@
     "totalPayment": "Total Payment",
     "processing": "Processing...",
     "confirmBooking": "Confirm Booking",
-    "adminNotice": "The system will record your booking and wait for Admin approval before payment."
+    "adminNotice": "The system will record your booking and wait for Admin approval before payment.",
+    "returnDate": "Return Date:"
   },
   "payment": {
     "verifying": "Verifying payment...",
@@ -525,8 +531,9 @@
   "searchBar": {
     "where": "Where",
     "searchDestinations": "Search Destinations",
-    "departure": "Departure",
-    "return": "Return",
-    "guests": "Guests"
+    "departure": "Leave from",
+    "return": "Back by",
+    "guests": "Guests",
+    "anyGuests": "Any"
   }
 }

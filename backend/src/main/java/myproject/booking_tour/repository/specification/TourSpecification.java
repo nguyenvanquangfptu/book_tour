@@ -1,5 +1,10 @@
 package myproject.booking_tour.repository.specification;
 
+import myproject.booking_tour.entity.TourSchedule;
+import myproject.booking_tour.service.DepartureService;
+import java.time.LocalDate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
 import myproject.booking_tour.entity.Tour;
@@ -11,7 +16,7 @@ import java.util.List;
 
 public class TourSpecification {
 
-    public static Specification<Tour> filterTours(String keyword, String destination, Integer durationDays, Integer guests, BigDecimal minPrice, BigDecimal maxPrice, String status, List<String> tourTypes, List<String> transports) {
+    public static Specification<Tour> filterTours(String keyword, String destination, LocalDate departFrom, LocalDate returnBy, Integer guests, BigDecimal minPrice, BigDecimal maxPrice, String status, List<String> tourTypes, List<String> transports) {
         return (root, query, criteriaBuilder) -> {
             List<Predicate> predicates = new ArrayList<>();
 
@@ -52,12 +57,29 @@ public class TourSpecification {
 
 
 
-            if (durationDays != null) {
-                predicates.add(criteriaBuilder.like(root.get("duration"), durationDays + " %"));
-            }
+            // Khach chon ngay hoac so nguoi: chi giu tour co MOT doan thoa ca ba
+            // dieu kien cung luc - di va ve trong khoang khach ranh, va con du cho.
+            if (departFrom != null || returnBy != null || guests != null) {
+                Subquery<Long> departures = query.subquery(Long.class);
+                Root<TourSchedule> departure = departures.from(TourSchedule.class);
+                LocalDate earliest = DepartureService.earliestBookableDate();
 
-            if (guests != null) {
-                predicates.add(criteriaBuilder.greaterThanOrEqualTo(root.get("availableSlots"), guests));
+                List<Predicate> matches = new ArrayList<>();
+                matches.add(criteriaBuilder.equal(departure.get("tour").get("id"), root.get("id")));
+                matches.add(criteriaBuilder.equal(departure.get("status"), TourSchedule.OPEN));
+                matches.add(criteriaBuilder.greaterThanOrEqualTo(departure.<LocalDate>get("departureDate"),
+                        departFrom != null && departFrom.isAfter(earliest) ? departFrom : earliest));
+                matches.add(criteriaBuilder.greaterThanOrEqualTo(departure.<Integer>get("availableSlots"),
+                        guests != null ? guests : 1));
+                if (returnBy != null) {
+                    // Ngay ve = ngay di + so ngay - 1, nen "ve khong muon hon
+                    // returnBy" la "ngay di + so ngay" truoc hoac dung hom sau do.
+                    Expression<LocalDate> dayAfterReturn = criteriaBuilder.function("add_days", LocalDate.class,
+                            departure.get("departureDate"), root.get("durationDays"));
+                    matches.add(criteriaBuilder.lessThanOrEqualTo(dayAfterReturn, returnBy.plusDays(1)));
+                }
+                departures.select(departure.<Long>get("id")).where(matches.toArray(new Predicate[0]));
+                predicates.add(criteriaBuilder.exists(departures));
             }
 
             if (minPrice != null) {

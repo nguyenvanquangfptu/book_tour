@@ -15,25 +15,21 @@ const ToursPage: React.FC = () => {
   const searchParams = new URLSearchParams(location.search);
   const initialDest = searchParams.get('dest') || '';
   const initialKeyword = searchParams.get('keyword') || '';
-  const initialGuests = searchParams.get('guests') ? Number(searchParams.get('guests')) : undefined;
 
   // Filter States
   const [keyword, setKeyword] = useState(initialKeyword);
   const [destination, setDestination] = useState(initialDest);
   const [destInputValue, setDestInputValue] = useState(initialDest);
-  const [durationDays, setDurationDays] = useState<number | undefined>(undefined);
-  const [guestsQuery, setGuestsQuery] = useState<number | undefined>(initialGuests);
   // Không còn trần giá: trước đây maxPrice=10.000.000 luôn được gửi đi mà trang
   // không có ô nào để chỉnh, nên tour đắt hơn mức đó không bao giờ hiện ra.
   const [page, setPage] = useState(0);
   const [sortOption, setSortOption] = useState('id_ASC');
 
   // Thanh tìm kiếm ở trang chủ và navbar gửi ngày qua ?checkIn=&checkOut=.
-  // Trước đây trang này không đọc hai tham số đó (chỉ đọc durationDays, thứ
-  // không ai gửi), nên ngày khách vừa chọn biến mất khi sang trang.
+  // Để trống ngày và số khách thì hiện mọi tour, kể cả tour chưa mở lịch khởi hành.
   const [checkIn, setCheckIn] = useState(searchParams.get('checkIn') || '');
   const [checkOut, setCheckOut] = useState(searchParams.get('checkOut') || '');
-  const [guests, setGuests] = useState(searchParams.get('guests') || '2');
+  const [guests, setGuests] = useState(searchParams.get('guests') || '');
   
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   const [selectedTransports, setSelectedTransports] = useState<string[]>([]);
@@ -51,8 +47,9 @@ const ToursPage: React.FC = () => {
     size: 9,
     keyword,
     destination,
-    durationDays,
-    guests: guestsQuery,
+    departFrom: checkIn || undefined,
+    returnBy: checkOut || undefined,
+    guests: Number(guests) || undefined,
     tourType: selectedTypes.join(','),
     transport: selectedTransports.join(','),
     minPrice: price.min,
@@ -90,7 +87,7 @@ const ToursPage: React.FC = () => {
     }
     
     // Tìm từ navbar khi đang đứng ở trang này: URL đổi nhưng component không
-    // mount lại, nên phải tự nhận ngày mới. durationDays tự tính lại ở effect dưới.
+    // mount lại, nên phải tự nhận ngày mới.
     if (inDate !== null && inDate !== checkIn) {
       setCheckIn(inDate);
       updated = true;
@@ -101,8 +98,7 @@ const ToursPage: React.FC = () => {
       updated = true;
     }
     
-    if (gst !== null && Number(gst) !== guestsQuery) {
-      setGuestsQuery(Number(gst));
+    if (gst !== null && gst !== guests) {
       setGuests(gst);
       updated = true;
     }
@@ -112,31 +108,13 @@ const ToursPage: React.FC = () => {
     }
   }, [location.search]);
 
-  // Auto-update search when dates or guests change
-  useEffect(() => {
-    let newDuration: number | undefined = undefined;
-    if (checkIn && checkOut) {
-      const diffTime = new Date(checkOut).getTime() - new Date(checkIn).getTime();
-      if (diffTime >= 0) {
-        newDuration = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
-      }
-    }
-    
-    setDurationDays(newDuration);
-    setGuestsQuery(Number(guests) || undefined);
-    setPage(0);
-  }, [checkIn, checkOut, guests]);
-
-
   const clearFilters = () => {
     setKeyword('');
     setDestination('');
     setDestInputValue('');
     setCheckIn('');
     setCheckOut('');
-    setGuests('2');
-    setDurationDays(undefined);
-    setGuestsQuery(undefined);
+    setGuests('');
     setSortOption('id_ASC');
     setSelectedTypes([]);
     setSelectedTransports([]);
@@ -170,6 +148,7 @@ const ToursPage: React.FC = () => {
               if (changes.checkIn !== undefined) setCheckIn(changes.checkIn);
               if (changes.checkOut !== undefined) setCheckOut(changes.checkOut);
               if (changes.guests !== undefined) setGuests(changes.guests);
+              if (changes.destination === undefined) setPage(0);
             }}
             onPickDestination={applyFilter(setDestination)}
             onSubmit={() => applyFilter(setDestination)(destInputValue)}

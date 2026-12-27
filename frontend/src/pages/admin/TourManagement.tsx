@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { FaEdit, FaTrash, FaPlus, FaMapMarkerAlt, FaClock, FaSearch, FaFilter, FaUndo } from 'react-icons/fa';
+import { FaEdit, FaTrash, FaPlus, FaMapMarkerAlt, FaCalendarAlt, FaClock, FaSearch, FaFilter, FaUndo } from 'react-icons/fa';
 import Swal from 'sweetalert2';
 import { TourService } from '../../services/TourService';
 import api from '../../api/axiosConfig';
 import { formatPrice } from '../../utils/formatPrice';
+import { formatDate } from '../../utils/formatDate';
+import DepartureManager from '../../components/admin/DepartureManager';
 import { findOversizedFiles, oversizedFilesMessage } from '../../utils/uploadLimits';
 
 /**
@@ -25,6 +27,7 @@ const TourManagement: React.FC = () => {
   const [showModal, setShowModal] = useState(false);
   const [activeTab, setActiveTab] = useState('general'); // 'general', 'images', 'details'
   const [editingTour, setEditingTour] = useState<any>(null);
+  const [departureTour, setDepartureTour] = useState<any>(null);
 
   const [searchTerm, setSearchTerm] = useState('');
   const [priceFilter, setPriceFilter] = useState('ALL');
@@ -63,6 +66,7 @@ const TourManagement: React.FC = () => {
     description: '',
     price: 0,
     duration: '',
+    durationDays: 1,
     destination: '',
     imageUrl: '',
     images: [] as string[],
@@ -142,6 +146,20 @@ const TourManagement: React.FC = () => {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
+  const suggestedDuration = (days: number) => (days > 1 ? `${days} ngày ${days - 1} đêm` : 'Trong ngày');
+
+  // Đổi số ngày thì đổi luôn chữ hiển thị, trừ khi admin đã tự gõ chữ khác.
+  const handleDurationDaysChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const durationDays = Number(e.target.value);
+    setFormData(prev => ({
+      ...prev,
+      durationDays,
+      duration: !prev.duration || prev.duration === suggestedDuration(prev.durationDays)
+        ? suggestedDuration(durationDays)
+        : prev.duration
+    }));
+  };
+
   const handleUtilityToggle = (id: number) => {
     setFormData(prev => {
       const newUtilityIds = prev.utilityIds.includes(id) 
@@ -185,7 +203,7 @@ const TourManagement: React.FC = () => {
 
   const handleAddNew = () => {
     setEditingTour(null);
-    setFormData({ title: '', description: '', price: 0, duration: '', destination: '', imageUrl: '', images: [], accommodationIds: [], maxPeople: 1, utilityIds: [], highlights: [''], itinerary: [{day: '', title: '', description: ''}], status: 'INACTIVE', tourType: '', transport: '' });
+    setFormData({ title: '', description: '', price: 0, duration: 'Trong ngày', durationDays: 1, destination: '', imageUrl: '', images: [], accommodationIds: [], maxPeople: 1, utilityIds: [], highlights: [''], itinerary: [{day: '', title: '', description: ''}], status: 'INACTIVE', tourType: '', transport: '' });
     setShowModal(true);
   };
 
@@ -196,6 +214,7 @@ const TourManagement: React.FC = () => {
       description: tour.description || '',
       price: tour.price,
       duration: tour.duration || '',
+      durationDays: tour.durationDays || 1,
       destination: tour.destination || '',
       imageUrl: tour.imageUrl || '',
       images: tour.images || [],
@@ -358,7 +377,7 @@ const TourManagement: React.FC = () => {
       try {
         await TourService.restoreTour(id);
         fetchTours();
-        Swal.fire('Thành công!', 'Tour đã được khôi phục.', 'success');
+        Swal.fire('Thành công!', 'Tour đã được khôi phục về Bản nháp. Chuyển sang "Đang bán" khi bạn muốn bán lại.', 'success');
       } catch (error: any) {
         console.error('Lỗi khi khôi phục', error);
         const errorMsg = error.response?.data?.message || 'Khôi phục thất bại';
@@ -419,8 +438,11 @@ const TourManagement: React.FC = () => {
         await TourService.updateTour(editingTour.id, submitData);
         Swal.fire('Thành công!', 'Cập nhật Tour thành công.', 'success');
       } else {
-        await TourService.createTour(submitData);
-        Swal.fire('Thành công!', 'Tạo Tour mới thành công.', 'success');
+        const created = await TourService.createTour(submitData);
+        // Tour mới chưa có ngày khởi hành nào nên khách chưa đặt được: mở luôn
+        // phần lịch để admin làm tiếp.
+        await Swal.fire('Thành công!', 'Tạo Tour mới thành công. Tiếp theo, hãy mở lịch khởi hành để khách đặt được.', 'success');
+        setDepartureTour(created);
       }
       setShowModal(false);
       fetchTours();
@@ -571,8 +593,13 @@ const TourManagement: React.FC = () => {
                     <td style={{ whiteSpace: 'nowrap' }}>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', fontWeight: 600, fontSize: '0.9rem', background: 'var(--surface-dim)', padding: '6px 14px', borderRadius: '30px', border: '1px solid var(--border-color)' }}>
                         <FaClock style={{ color: 'var(--text-muted)' }} />
-                        {tour.duration || 'N/A'}
+                        {tour.duration || `${tour.durationDays} ngày`}
                       </div>
+                      {statusFilter !== 'TRASH' && (
+                        <div style={{ marginTop: '6px', fontSize: '0.82rem', whiteSpace: 'normal', color: tour.nextDeparture ? 'var(--text-muted)' : 'var(--danger)' }}>
+                          {tour.nextDeparture ? `Gần nhất: ${formatDate(tour.nextDeparture)}` : 'Không có đoàn nhận khách'}
+                        </div>
+                      )}
                     </td>
                     <td>
                       <select 
@@ -610,6 +637,9 @@ const TourManagement: React.FC = () => {
                           </button>
                         ) : (
                           <>
+                            <button className="action-btn btn-edit-modern" onClick={() => setDepartureTour(tour)} title="Lịch khởi hành" aria-label="Lịch khởi hành">
+                              <FaCalendarAlt />
+                            </button>
                             <button className="action-btn btn-edit-modern" onClick={() => handleEdit(tour)} title="Sửa Tour">
                               <FaEdit />
                             </button>
@@ -627,6 +657,10 @@ const TourManagement: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {departureTour && (
+        <DepartureManager tour={departureTour} onClose={() => { setDepartureTour(null); fetchTours(); }} />
       )}
 
       {/* Modal Thêm/Sửa */}
@@ -666,20 +700,27 @@ const TourManagement: React.FC = () => {
                 <input type="text" name="title" className="modern-input" placeholder="VD: Tour Đà Nẵng - Hội An" value={formData.title} onChange={handleInputChange} required />
               </div>
               
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px', marginBottom: '20px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
                 <div>
                   <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Giá (VNĐ) <span style={{color: '#ef4444'}}>*</span></label>
                   <input type="number" name="price" className="modern-input" value={formData.price} onChange={handleInputChange} required />
                 </div>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Thời gian</label>
-                  <input type="text" name="duration" className="modern-input" placeholder="VD: 3 Ngày 2 Đêm" value={formData.duration} onChange={handleInputChange} />
-                </div>
-                <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Số lượng tối đa</label>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Sức chứa mặc định mỗi đoàn</label>
                   <input type="number" name="maxPeople" className="modern-input" min="1" value={formData.maxPeople} onChange={handleInputChange} />
                 </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Số ngày <span style={{color: '#ef4444'}}>*</span></label>
+                  <input type="number" name="durationDays" className="modern-input" min="1" max="365" value={formData.durationDays} onChange={handleDurationDaysChange} required />
+                </div>
+                <div>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Thời gian hiển thị</label>
+                  <input type="text" name="duration" className="modern-input" placeholder="VD: 3 ngày 2 đêm" value={formData.duration} onChange={handleInputChange} />
+                </div>
               </div>
+              <p style={{ margin: '-8px 0 20px', color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                Sức chứa chỉ áp dụng cho đoàn mở sau này. Đoàn đã mở thì sửa ở nút "Lịch khởi hành" trong danh sách tour.
+              </p>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
                 <div>

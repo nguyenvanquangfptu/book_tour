@@ -33,7 +33,7 @@ const Home: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
 
-  const [search, setSearch] = useState<SearchValues>({ destination: '', checkIn: '', checkOut: '', guests: '2' });
+  const [search, setSearch] = useState<SearchValues>({ destination: '', checkIn: '', checkOut: '', guests: '' });
 
   // 1. Fetch Popular Destinations
   //
@@ -73,8 +73,12 @@ const Home: React.FC = () => {
     const { destination, checkIn, checkOut, guests } = search;
     let query = `/tours?dest=${encodeURIComponent(destination)}`;
 
-    if (checkIn && checkOut && new Date(checkOut).getTime() >= new Date(checkIn).getTime()) {
-      query += `&checkIn=${checkIn}&checkOut=${checkOut}`;
+    if (checkIn) {
+      query += `&checkIn=${checkIn}`;
+    }
+
+    if (checkOut) {
+      query += `&checkOut=${checkOut}`;
     }
 
     if (guests) {

@@ -395,6 +395,88 @@
   margin-top: 20px;
 }
 
+/* Lich khoi hanh cua tour */
+.departure-manager {
+  display: flex;
+  flex-direction: column;
+  max-width: 780px;
+}
+
+.departure-manager__form {
+  flex-shrink: 0;
+  margin-bottom: 20px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+
+.departure-manager__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.departure-manager__fields label,
+.departure-manager__weekdays legend {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.departure-manager__fields input {
+  margin-top: 6px;
+}
+
+.departure-manager__weekdays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 14px 0;
+  padding: 0;
+  border: none;
+}
+
+.departure-manager__weekdays legend {
+  margin-bottom: 6px;
+}
+
+.departure-manager__weekdays label {
+  cursor: pointer;
+}
+
+.departure-manager__weekdays input {
+  accent-color: var(--primary);
+}
+
+.departure-manager__hint {
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* Chi bang cuon, form va nut dong luon trong tam mat */
+.departure-manager__table {
+  flex: 1;
+  min-height: 200px;
+  overflow-y: auto;
+}
+
+.departure-manager__table th {
+  position: sticky;
+  top: 0;
+}
+
+.departure-manager__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Bang dieu khien */
 .stat-grid {
   display: grid;

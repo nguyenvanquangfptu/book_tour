@@ -7,13 +7,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
 class TourScheduleRepositoryTest {
@@ -29,6 +30,7 @@ class TourScheduleRepositoryTest {
 
     private Tour testTour;
     private LocalDate departureDate;
+    private Long departureId;
 
     @BeforeEach
     void setUp() {
@@ -42,8 +44,9 @@ class TourScheduleRepositoryTest {
         TourSchedule schedule = new TourSchedule();
         schedule.setTour(testTour);
         schedule.setDepartureDate(departureDate);
+        schedule.setCapacity(20);
         schedule.setAvailableSlots(20);
-        tourScheduleRepository.save(schedule);
+        departureId = tourScheduleRepository.save(schedule).getId();
     }
 
     /**
@@ -65,48 +68,8 @@ class TourScheduleRepositoryTest {
     }
 
     @Test
-    void findByTourIdAndDepartureDateBetween_ShouldReturnSchedules() {
-        List<TourSchedule> result = tourScheduleRepository.findByTourIdAndDepartureDateBetween(
-                testTour.getId(),
-                LocalDate.now(),
-                LocalDate.now().plusDays(10)
-        );
-        assertThat(result).hasSize(1);
-    }
-
-    @Test
-    void deleteByTourId_ShouldRemoveSchedules() {
-        tourScheduleRepository.deleteByTourId(testTour.getId());
-        List<TourSchedule> result = tourScheduleRepository.findAll();
-        assertThat(result).isEmpty();
-    }
-
-    @Test
-    void insertIfAbsent_ShouldCreateRow_WhenDateHasNoScheduleYet() {
-        LocalDate newDate = LocalDate.now().plusDays(30);
-
-        int inserted = tourScheduleRepository.insertIfAbsent(testTour.getId(), newDate, 15);
-
-        assertThat(inserted).isEqualTo(1);
-        assertThat(slotsOf(newDate)).isEqualTo(15);
-    }
-
-    @Test
-    void insertIfAbsent_ShouldDoNothing_WhenScheduleAlreadyExists() {
-        // Day chinh la cuoc dua "hai nguoi cung dat mot ngay chua co dong lich":
-        // nguoi thu hai khong duoc tao them dong nao, va tuyet doi khong duoc ghi
-        // de so cho ve lai quota day du (20 chu khong phai 99).
-        int inserted = tourScheduleRepository.insertIfAbsent(testTour.getId(), departureDate, 99);
-
-        assertThat(inserted).isZero();
-        assertThat(slotsOf(departureDate)).isEqualTo(20);
-        entityManager.clear();
-        assertThat(tourScheduleRepository.findAll()).hasSize(1);
-    }
-
-    @Test
     void deductSlots_ShouldDecrement_WhenEnoughSlots() {
-        int updated = tourScheduleRepository.deductSlots(testTour.getId(), departureDate, 4);
+        int updated = tourScheduleRepository.deductSlots(departureId, 4);
 
         assertThat(updated).isEqualTo(1);
         assertThat(slotsOf(departureDate)).isEqualTo(16);
@@ -114,7 +77,7 @@ class TourScheduleRepositoryTest {
 
     @Test
     void deductSlots_ShouldRefuseAndLeaveSlotsUntouched_WhenNotEnough() {
-        int updated = tourScheduleRepository.deductSlots(testTour.getId(), departureDate, 21);
+        int updated = tourScheduleRepository.deductSlots(departureId, 21);
 
         assertThat(updated).isZero();
         assertThat(slotsOf(departureDate)).isEqualTo(20);
@@ -125,46 +88,43 @@ class TourScheduleRepositoryTest {
         // Hai lan tru lien tiep, khong doc lai o giua - dung nhu hai request dong
         // thoi khi database da xep hang chung lai. Lan thu hai phai tinh tren so
         // cho CON LAI (5) chu khong phai so cho luc no bat dau (20).
-        assertThat(tourScheduleRepository.deductSlots(testTour.getId(), departureDate, 15)).isEqualTo(1);
-        assertThat(tourScheduleRepository.deductSlots(testTour.getId(), departureDate, 10)).isZero();
+        assertThat(tourScheduleRepository.deductSlots(departureId, 15)).isEqualTo(1);
+        assertThat(tourScheduleRepository.deductSlots(departureId, 10)).isZero();
 
         assertThat(slotsOf(departureDate)).isEqualTo(5);
     }
 
+    /** Doan bi dong dung luc khach bam dat: dieu kien nam trong chinh cau UPDATE. */
     @Test
-    void deductSlots_ShouldReturnZero_WhenDateHasNoSchedule() {
-        int updated = tourScheduleRepository.deductSlots(testTour.getId(), LocalDate.now().plusDays(99), 1);
+    void deductSlots_ShouldRefuse_WhenTheDepartureIsClosed() {
+        entityManager.getEntityManager()
+                .createQuery("UPDATE TourSchedule ts SET ts.status = 'CLOSED' WHERE ts.id = :id")
+                .setParameter("id", departureId).executeUpdate();
 
-        assertThat(updated).isZero();
-    }
-
-    @Test
-    void restoreSlots_ShouldGiveBackSlotsForEveryDayInRange() {
-        LocalDate secondDay = departureDate.plusDays(1);
-        LocalDate thirdDay = departureDate.plusDays(2);
-        tourScheduleRepository.insertIfAbsent(testTour.getId(), secondDay, 20);
-        tourScheduleRepository.insertIfAbsent(testTour.getId(), thirdDay, 20);
-        for (LocalDate day : List.of(departureDate, secondDay, thirdDay)) {
-            tourScheduleRepository.deductSlots(testTour.getId(), day, 6);
-        }
-
-        int restored = tourScheduleRepository.restoreSlots(testTour.getId(), departureDate, thirdDay, 6);
-
-        assertThat(restored).isEqualTo(3);
+        assertThat(tourScheduleRepository.deductSlots(departureId, 1)).isZero();
         assertThat(slotsOf(departureDate)).isEqualTo(20);
-        assertThat(slotsOf(secondDay)).isEqualTo(20);
-        assertThat(slotsOf(thirdDay)).isEqualTo(20);
     }
 
     @Test
-    void restoreSlots_ShouldNotTouchDaysOutsideTheRange() {
-        LocalDate dayAfter = departureDate.plusDays(1);
-        tourScheduleRepository.insertIfAbsent(testTour.getId(), dayAfter, 20);
-        tourScheduleRepository.deductSlots(testTour.getId(), dayAfter, 8);
+    void restoreSlots_ShouldTouchOnlyThatDeparture() {
+        TourSchedule nextDay = new TourSchedule();
+        nextDay.setTour(testTour);
+        nextDay.setDepartureDate(departureDate.plusDays(1));
+        nextDay.setCapacity(20);
+        nextDay.setAvailableSlots(12);
+        tourScheduleRepository.save(nextDay);
+        tourScheduleRepository.deductSlots(departureId, 6);
 
-        tourScheduleRepository.restoreSlots(testTour.getId(), departureDate, departureDate, 8);
+        assertThat(tourScheduleRepository.restoreSlots(departureId, 6)).isEqualTo(1);
 
-        assertThat(slotsOf(departureDate)).isEqualTo(28);
-        assertThat(slotsOf(dayAfter)).isEqualTo(12);
+        assertThat(slotsOf(departureDate)).isEqualTo(20);
+        assertThat(slotsOf(departureDate.plusDays(1))).isEqualTo(12);
+    }
+
+    /** Hoan cho hai lan cho mot don phai bi database chan, khong duoc lang le ban them cho. */
+    @Test
+    void restoreSlots_ShouldNeverExceedTheCapacity() {
+        assertThatThrownBy(() -> tourScheduleRepository.restoreSlots(departureId, 1))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

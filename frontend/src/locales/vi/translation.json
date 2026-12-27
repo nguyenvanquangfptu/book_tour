@@ -166,7 +166,9 @@
     "meals": "Ăn uống",
     "details": "Chi Tiết",
     "bookNow": "Đặt Ngay",
-    "noReviews": "Chưa có đánh giá"
+    "noReviews": "Chưa có đánh giá",
+    "nextDeparture": "Khởi hành gần nhất {{date}}",
+    "noDeparture": "Chưa có lịch khởi hành"
   },
   "toursPage": {
     "title": "Khám Phá Các Chuyến Đi",
@@ -221,19 +223,12 @@
     "showAllReviews": "Xem tất cả {{count}} đánh giá",
     "noReviews": "Chưa có đánh giá nào cho tour này. Hãy là người đầu tiên trải nghiệm và đánh giá!",
     "soldOutAlert": "Tour Đã Hết Chỗ",
-    "soldOutText": "Rất tiếc, tour này hiện tại đã hết chỗ. Vui lòng chọn ngày khởi hành khác hoặc tham khảo các tour tương tự.",
-    "noDateAlert": "Lỗi",
-    "noDateText": "Vui lòng chọn ngày khởi hành",
-    "noDateCartTitle": "Chưa chọn ngày",
-    "noDateCartText": "Vui lòng chọn ngày khởi hành để thêm vào giỏ hàng",
-    "invalidDateTitle": "Ngày không hợp lệ",
-    "invalidDateText": "Ngày khởi hành phải lớn hơn ngày hiện tại. Vui lòng chọn lại.",
+    "soldOutText": "Rất tiếc, các đoàn đang mở của tour này đều đã hết chỗ. Vui lòng quay lại sau hoặc tham khảo các tour tương tự.",
+    "noDateText": "Vui lòng chọn một ngày khởi hành trong danh sách.",
     "successTitle": "Thành công!",
     "addCartSuccess": "Đã thêm tour vào giỏ hàng thành công!<br><br><b>Giỏ hàng của bạn hiện đang có {{count}} tour</b>",
-    "soldOutBadge": "Rất tiếc, chuyến này đã hết chỗ!",
-    "sellingFast": "Đang bán chạy! Chuyến này còn {{slots}} chỗ trống",
+    "sellingFast": "Đoàn này chỉ còn {{slots}} chỗ trống!",
     "soldOutGeneral": "Rất tiếc, tour này tạm thời hết chỗ!",
-    "slotsLeftGeneral": "Đang bán chạy! Hiện còn {{slots}} chỗ. Chọn ngày để xem số chỗ chính xác",
     "perPerson": "/ người",
     "departureDate": "Ngày khởi hành",
     "passengers": "Số lượng hành khách",
@@ -247,11 +242,20 @@
     "relatedTours": "Có Thể Bạn Cũng Thích",
     "saveTour": "Lưu tour",
     "saved": "Đã lưu",
-    "slotsForDate": "Còn {{slots}} chỗ cho ngày này",
-    "slotsGeneral": "Còn {{slots}} chỗ. Chọn ngày để xem số chỗ chính xác",
+    "slotsForDate": "Còn {{slots}} chỗ cho đoàn này",
     "closeGallery": "Đóng",
     "prevPhoto": "Ảnh trước",
-    "nextPhoto": "Ảnh sau"
+    "nextPhoto": "Ảnh sau",
+    "noDateTitle": "Chưa chọn ngày",
+    "departureMonth": "Tháng khởi hành",
+    "month": "Tháng {{month}}/{{year}}",
+    "seatsLeft": "còn {{slots}} chỗ",
+    "seatsNone": "hết chỗ",
+    "nextDeparture": "Khởi hành gần nhất: {{date}}. Chọn ngày để xem số chỗ.",
+    "noDepartures": "Tour chưa có lịch khởi hành. Vui lòng quay lại sau.",
+    "noDeparturesBtn": "Chưa Nhận Đặt Chỗ",
+    "departuresLoading": "Đang tải lịch khởi hành...",
+    "departuresError": "Không tải được lịch khởi hành. Vui lòng tải lại trang."
   },
   "cartPage": {
     "yourCart": "Giỏ Hàng Của Bạn",
@@ -266,7 +270,8 @@
     "cartTotal": "Tổng cộng giỏ hàng",
     "includesAll": "Bao gồm tất cả các tour đã chọn",
     "taxIncluded": "Đã bao gồm thuế (VAT)",
-    "remove": "Xóa khỏi giỏ"
+    "remove": "Xóa khỏi giỏ",
+    "return": "Ngày về: "
   },
   "checkout": {
     "noTourInfoTitle": "Không tìm thấy thông tin đặt tour",
@@ -309,7 +314,8 @@
     "totalPayment": "Tổng thanh toán",
     "processing": "Đang xử lý...",
     "confirmBooking": "Xác nhận Đặt Tour",
-    "adminNotice": "Hệ thống sẽ ghi nhận đơn đặt và chờ Admin duyệt trước khi thanh toán."
+    "adminNotice": "Hệ thống sẽ ghi nhận đơn đặt và chờ Admin duyệt trước khi thanh toán.",
+    "returnDate": "Ngày về:"
   },
   "payment": {
     "verifying": "Đang xác thực thanh toán...",
@@ -525,8 +531,9 @@
   "searchBar": {
     "where": "Địa điểm",
     "searchDestinations": "Tìm điểm đến",
-    "departure": "Ngày đi",
-    "return": "Ngày về",
-    "guests": "Số khách"
+    "departure": "Đi từ ngày",
+    "return": "Về chậm nhất",
+    "guests": "Số khách",
+    "anyGuests": "Bất kỳ"
   }
 }

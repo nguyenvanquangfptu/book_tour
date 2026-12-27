@@ -4,6 +4,7 @@ import axios from 'axios';
 import api from '../../api/axiosConfig';
 import Swal from 'sweetalert2';
 import { formatPrice } from '../../utils/formatPrice';
+import { formatTrip } from '../../utils/formatDate';
 
 interface Booking {
   id: number;
@@ -16,6 +17,7 @@ interface Booking {
   status: string;
   bookingDate: string;
   travelDate?: string;
+  returnDate?: string;
 }
 
 const BookingManagement: React.FC = () => {
@@ -245,8 +247,8 @@ const BookingManagement: React.FC = () => {
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
                     <div style={{ color: 'var(--text-muted)', marginTop: '3px' }}><FaCalendarAlt /></div>
                     <div>
-                      <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '2px' }}>Ngày đi</div>
-                      <div style={{ color: 'var(--text-primary)', fontWeight: '500' }}>{selectedBooking.travelDate ? new Date(selectedBooking.travelDate).toLocaleDateString('vi-VN') : 'N/A'}</div>
+                      <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '2px' }}>Ngày đi → về</div>
+                      <div style={{ color: 'var(--text-primary)', fontWeight: '500' }}>{selectedBooking.travelDate ? formatTrip(selectedBooking.travelDate, selectedBooking.returnDate) : 'N/A'}</div>
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>

@@ -95,7 +95,7 @@ const SearchBar: React.FC<SearchBarProps> = ({ values, destinations, onChange, o
 
       <label className="trip-search__field trip-search__field--narrow">
         <span><FaUserFriends aria-hidden="true" /> {t('searchBar.guests')}</span>
-        <input type="number" min="1" value={values.guests} onChange={(e) => onChange({ guests: e.target.value })} />
+        <input type="number" min="1" placeholder={t('searchBar.anyGuests')} value={values.guests} onChange={(e) => onChange({ guests: e.target.value })} />
       </label>
 
       <button type="submit" className="trip-search__submit">

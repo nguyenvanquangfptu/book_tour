@@ -2,6 +2,7 @@ import React from 'react';
 import { FaFileInvoiceDollar, FaMap, FaMapMarkerAlt, FaCalendarAlt, FaUsers, FaIdCard, FaUser, FaPhone, FaEnvelope, FaStickyNote, FaCheckCircle, FaMoneyBillWave } from 'react-icons/fa';
 import { useNavigate } from 'react-router-dom';
 import { formatPrice } from '../../utils/formatPrice';
+import { formatTrip } from '../../utils/formatDate';
 import { useTranslation } from 'react-i18next';
 
 interface BookingDetailsModalProps {
@@ -61,7 +62,7 @@ const BookingDetailsModal: React.FC<BookingDetailsModalProps> = ({ selectedBooki
                 <div style={{ color: 'var(--text-muted)', marginTop: '3px' }}><FaCalendarAlt /></div>
                 <div>
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '2px' }}>{t('profile.bookingModal.departure')}</div>
-                  <div style={{ color: 'var(--text-primary)', fontWeight: '500' }}>{selectedBooking.travelDate ? new Date(selectedBooking.travelDate).toLocaleDateString('vi-VN') : 'N/A'}</div>
+                  <div style={{ color: 'var(--text-primary)', fontWeight: '500' }}>{selectedBooking.travelDate ? formatTrip(selectedBooking.travelDate, selectedBooking.returnDate) : 'N/A'}</div>
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>

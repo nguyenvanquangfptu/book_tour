@@ -2,6 +2,7 @@ import { forwardRef } from 'react';
 import { FaPlane, FaCalendarAlt, FaUserFriends, FaMapMarkerAlt, FaRegFileAlt } from 'react-icons/fa';
 import { QRCodeSVG } from 'qrcode.react';
 import { formatPrice } from '../utils/formatPrice';
+import { formatTrip } from '../utils/formatDate';
 import { useTranslation } from 'react-i18next';
 
 interface TicketProps {
@@ -95,7 +96,7 @@ const TicketTemplate = forwardRef<HTMLDivElement, TicketProps>(({ booking, profi
               <FaCalendarAlt /> Ngày khởi hành
             </p>
             <p style={{ margin: 0, fontSize: '1.1rem', fontWeight: '600', color: '#0f5535' }}>
-              {booking.travelDate ? new Date(booking.travelDate).toLocaleDateString('vi-VN') : 'Đang cập nhật'}
+              {booking.travelDate ? formatTrip(booking.travelDate, booking.returnDate) : 'Đang cập nhật'}
             </p>
           </div>
           <div>

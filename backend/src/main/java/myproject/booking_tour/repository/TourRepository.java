@@ -49,7 +49,6 @@ public interface TourRepository extends JpaRepository<Tour, Long>, JpaSpecificat
     List<Tour> findByStatus(String status);
     List<Tour> findByTitleContainingIgnoreCaseAndStatusNot(String keyword, String status);
     List<Tour> findByPriceBetween(BigDecimal minPrice, BigDecimal maxPrice);
-    List<Tour> findByAvailableSlotsGreaterThan(Integer slots);
 
     @Query("SELECT new myproject.booking_tour.dto.response.PopularDestinationResponse(t.destination, COUNT(t.id), MAX(t.imageUrl)) " +
            "FROM Tour t WHERE t.destination IS NOT NULL AND t.destination != '' AND t.status = 'ACTIVE' " +
@@ -107,9 +106,14 @@ public interface TourRepository extends JpaRepository<Tour, Long>, JpaSpecificat
             """, nativeQuery = true)
     List<Tour> findDeletedTours();
 
+    /**
+     * Khoi phuc ve ban nhap. Trong luc tour nam trong thung rac, noi luu tru cua
+     * no co the da bi tat; khoi phuc nguyen trang thai dang ban la bo qua phep
+     * kiem tra ma changeStatus van lam khi mo ban.
+     */
     @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
     @org.springframework.transaction.annotation.Transactional
-    @Query(value = "UPDATE tours SET is_deleted = false WHERE id = :tourId", nativeQuery = true)
+    @Query(value = "UPDATE tours SET is_deleted = false, status = 'INACTIVE' WHERE id = :tourId", nativeQuery = true)
     void restoreTour(@org.springframework.data.repository.query.Param("tourId") Long tourId);
 
     /**

@@ -13,4 +13,7 @@ public class CartItemResponse {
     private String imageUrl;
     private Integer guests;
     private LocalDate startDate;
+    private LocalDate returnDate;
+    /** Vi sao mon nay khong dat duoc nua (doan da dong, het cho...). Null la dat duoc. */
+    private String unavailableReason;
 }

@@ -59,6 +59,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             """)
     long countUnfinishedByUserId(@Param("userId") Long userId, @Param("today") LocalDate today);
 
+    /** Doan da tung co don nao chua, ke ca don da huy (khoa ngoai van tro toi no). */
+    @Query("SELECT COUNT(b) > 0 FROM Booking b WHERE b.schedule.id = :scheduleId")
+    boolean existsByScheduleId(@Param("scheduleId") Long scheduleId);
+
     /** Khach da tra tien cho tour nay chua - dieu kien de duoc viet danh gia. */
     @Query("""
             SELECT COUNT(b) > 0 FROM Booking b

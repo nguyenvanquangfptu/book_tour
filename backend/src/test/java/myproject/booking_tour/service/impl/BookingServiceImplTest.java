@@ -11,9 +11,9 @@ import myproject.booking_tour.mapper.BookingMapper;
 import myproject.booking_tour.repository.BookingRepository;
 import myproject.booking_tour.repository.EntityLocker;
 import myproject.booking_tour.repository.TourRepository;
-import myproject.booking_tour.repository.TourScheduleRepository;
 import myproject.booking_tour.repository.UserRepository;
 import myproject.booking_tour.repository.VoucherRepository;
+import myproject.booking_tour.service.DepartureService;
 import myproject.booking_tour.service.EmailService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,7 +29,6 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -45,7 +44,7 @@ class BookingServiceImplTest {
     @Mock
     private VoucherRepository voucherRepository;
     @Mock
-    private TourScheduleRepository tourScheduleRepository;
+    private DepartureService departureService;
     @Mock
     private BookingMapper bookingMapper;
     @Mock
@@ -73,7 +72,6 @@ class BookingServiceImplTest {
         mockTour.setId(10L);
         mockTour.setStatus("ACTIVE");
         mockTour.setPrice(BigDecimal.valueOf(100));
-        mockTour.setAvailableSlots(10);
     }
 
     /**
@@ -144,105 +142,23 @@ class BookingServiceImplTest {
         assertThrows(BadRequestException.class, () -> bookingService.createBooking(request, 1L));
     }
     
+    /** Doan khong nhan khach thi khong co don nao duoc luu, va khach thay dung ly do. */
     @Test
-    void createBooking_ShouldThrowException_WhenDateInPast() {
-        BookingRequest request = new BookingRequest();
-        request.setTourId(10L);
-        request.setTravelDate(LocalDate.now().minusDays(1));
-        
-        when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
-        when(tourRepository.findById(10L)).thenReturn(Optional.of(mockTour));
-
-        assertThrows(BadRequestException.class, () -> bookingService.createBooking(request, 1L));
-    }
-
-    @Test
-    void createBooking_ShouldDeductEveryDayOfTour_ThroughAtomicUpdate() {
+    void createBooking_ShouldSaveNothing_WhenTheDepartureRefuses() {
         LocalDate travelDate = LocalDate.now().plusDays(7);
-        mockTour.setDuration("3 ngày 2 đêm");
-
-        BookingRequest request = new BookingRequest();
-        request.setTourId(10L);
-        request.setTravelDate(travelDate);
-        request.setNumberOfPeople(2);
-
-        when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
-        when(tourRepository.findById(10L)).thenReturn(Optional.of(mockTour));
-        when(tourScheduleRepository.insertIfAbsent(anyLong(), any(LocalDate.class), anyInt())).thenReturn(1);
-        when(tourScheduleRepository.deductSlots(anyLong(), any(LocalDate.class), anyInt())).thenReturn(1);
-        when(tourScheduleRepository.findFirstByTourIdAndDepartureDate(10L, travelDate))
-                .thenReturn(Optional.of(new TourSchedule()));
-        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(bookingMapper.toResponse(any(Booking.class))).thenReturn(new BookingResponse());
-
-        bookingService.createBooking(request, 1L);
-
-        // Tour 3 ngày chiếm chỗ của cả 3 ngày, không chỉ ngày khởi hành.
-        for (int i = 0; i < 3; i++) {
-            verify(tourScheduleRepository).insertIfAbsent(eq(10L), eq(travelDate.plusDays(i)), eq(10));
-            verify(tourScheduleRepository).deductSlots(eq(10L), eq(travelDate.plusDays(i)), eq(2));
-        }
-        // Không còn đường đọc-sửa-ghi nào chạm vào available_slots.
-        verify(tourScheduleRepository, never()).saveAll(any());
-        verify(tourScheduleRepository, never()).save(any(TourSchedule.class));
-    }
-
-    @Test
-    void createBooking_ShouldReportRemainingSlots_WhenDayIsFull() {
-        LocalDate travelDate = LocalDate.now().plusDays(7);
-        mockTour.setDuration("1 ngày");
-
         BookingRequest request = new BookingRequest();
         request.setTourId(10L);
         request.setTravelDate(travelDate);
         request.setNumberOfPeople(5);
-
-        TourSchedule almostFull = new TourSchedule();
-        almostFull.setAvailableSlots(2);
-
         when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
         when(tourRepository.findById(10L)).thenReturn(Optional.of(mockTour));
-        when(tourScheduleRepository.insertIfAbsent(anyLong(), any(LocalDate.class), anyInt())).thenReturn(0);
-        when(tourScheduleRepository.deductSlots(10L, travelDate, 5)).thenReturn(0);
-        when(tourScheduleRepository.findFirstByTourIdAndDepartureDate(10L, travelDate))
-                .thenReturn(Optional.of(almostFull));
+        when(departureService.reserve(10L, travelDate, 5)).thenThrow(new BadRequestException("chỉ còn 2 chỗ trống"));
 
         BadRequestException ex = assertThrows(BadRequestException.class,
                 () -> bookingService.createBooking(request, 1L));
 
-        // Thông báo phải bằng tiếng Việt và nói rõ còn bao nhiêu chỗ, để khách
-        // biết đường giảm số người thay vì bấm lại vô ích.
-        assertTrue(ex.getMessage().contains("không đủ chỗ"), ex.getMessage());
-        assertTrue(ex.getMessage().contains("chỉ còn 2 chỗ trống"), ex.getMessage());
-        assertTrue(ex.getMessage()
-                .contains(travelDate.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))),
-                ex.getMessage());
+        assertEquals("chỉ còn 2 chỗ trống", ex.getMessage());
         verify(bookingRepository, never()).save(any(Booking.class));
-    }
-
-    @Test
-    void createBooking_ShouldStopAtFirstFullDay_OfMultiDayTour() {
-        LocalDate travelDate = LocalDate.now().plusDays(7);
-        mockTour.setDuration("3 ngày 2 đêm");
-
-        BookingRequest request = new BookingRequest();
-        request.setTourId(10L);
-        request.setTravelDate(travelDate);
-        request.setNumberOfPeople(4);
-
-        when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
-        when(tourRepository.findById(10L)).thenReturn(Optional.of(mockTour));
-        when(tourScheduleRepository.insertIfAbsent(anyLong(), any(LocalDate.class), anyInt())).thenReturn(0);
-        when(tourScheduleRepository.deductSlots(10L, travelDate, 4)).thenReturn(1);
-        when(tourScheduleRepository.deductSlots(10L, travelDate.plusDays(1), 4)).thenReturn(0);
-        when(tourScheduleRepository.findFirstByTourIdAndDepartureDate(10L, travelDate.plusDays(1)))
-                .thenReturn(Optional.of(new TourSchedule()));
-
-        assertThrows(BadRequestException.class, () -> bookingService.createBooking(request, 1L));
-
-        // Ngày thứ 3 không được đụng tới; phần đã trừ của ngày 1 do transaction
-        // rollback trả lại.
-        verify(tourScheduleRepository, never()).deductSlots(10L, travelDate.plusDays(2), 4);
     }
 
     /**
@@ -254,7 +170,6 @@ class BookingServiceImplTest {
 
     private BigDecimal priceWithPercentageVoucher(double percentage, BigDecimal maxDiscount, BigDecimal unitPrice) {
         LocalDate travelDate = LocalDate.now().plusDays(7);
-        mockTour.setDuration("1 ngày");
         mockTour.setPrice(unitPrice);
 
         myproject.booking_tour.entity.Voucher voucher = new myproject.booking_tour.entity.Voucher();
@@ -274,10 +189,6 @@ class BookingServiceImplTest {
         when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
         when(tourRepository.findById(10L)).thenReturn(Optional.of(mockTour));
         when(voucherRepository.findByCode("SALE")).thenReturn(Optional.of(voucher));
-        when(tourScheduleRepository.insertIfAbsent(anyLong(), any(LocalDate.class), anyInt())).thenReturn(1);
-        when(tourScheduleRepository.deductSlots(anyLong(), any(LocalDate.class), anyInt())).thenReturn(1);
-        when(tourScheduleRepository.findFirstByTourIdAndDepartureDate(10L, travelDate))
-                .thenReturn(Optional.of(new TourSchedule()));
         when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
         when(bookingMapper.toResponse(any(Booking.class))).thenReturn(new BookingResponse());
 
@@ -307,33 +218,15 @@ class BookingServiceImplTest {
     }
 
     @Test
-    void cancelBooking_ShouldRestoreSlotsForWholeDuration_ThroughAtomicUpdate() {
-        LocalDate travelDate = LocalDate.now().plusDays(7);
-        // Admin da rut tour xuong 1 ngay SAU khi khach dat: phai hoan theo 3 ngay
-        // da tru, khong theo so ngay moi.
-        mockTour.setDuration("1 ngày");
-
-        Booking booking = new Booking();
-        booking.setDurationDays(3);
-        booking.setId(99L);
-        booking.setUser(mockUser);
-        booking.setTour(mockTour);
-        booking.setTravelDate(travelDate);
-        booking.setNumberOfPeople(3);
-        booking.setStatus("PENDING");
-
+    void cancelBooking_ShouldGiveTheSeatsBackToTheDepartureItTook() {
+        Booking booking = bookingOfMockUser("PENDING", LocalDate.now().plusDays(7));
         when(entityLocker.lockForUpdate(Booking.class, 99L)).thenReturn(Optional.of(booking));
         when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
-        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(bookingMapper.toResponse(any(Booking.class))).thenReturn(new BookingResponse());
 
         bookingService.cancelBooking(99L, 1L);
 
         assertEquals("CANCELLED", booking.getStatus());
-        verify(tourScheduleRepository).restoreSlots(10L, travelDate, travelDate.plusDays(2), 3);
-        // Đường hoàn chỗ phải cùng cơ chế với đường trừ chỗ, nếu không một lần
-        // hủy chạy song song với một lần đặt sẽ ghi đè kết quả của lần đặt.
-        verify(tourScheduleRepository, never()).saveAll(any());
+        verify(departureService).release(7L, 3);
     }
 
     private Booking bookingOfMockUser(String status, LocalDate travelDate) {
@@ -342,6 +235,9 @@ class BookingServiceImplTest {
         booking.setUser(mockUser);
         booking.setTour(mockTour);
         booking.setDurationDays(1);
+        TourSchedule departure = new TourSchedule();
+        departure.setId(7L);
+        booking.setSchedule(departure);
         booking.setTravelDate(travelDate);
         booking.setNumberOfPeople(3);
         booking.setStatus(status);
@@ -361,7 +257,7 @@ class BookingServiceImplTest {
 
         assertTrue(ex.getMessage().contains("liên hệ bộ phận hỗ trợ"), ex.getMessage());
         assertEquals("PAID", booking.getStatus());
-        verify(tourScheduleRepository, never()).restoreSlots(any(), any(), any(), anyInt());
+        verify(departureService, never()).release(any(), anyInt());
     }
 
     @Test
@@ -387,7 +283,6 @@ class BookingServiceImplTest {
     void cancelBooking_ShouldRefuseCancellingATourThatAlreadyDeparted() {
         // Chỗ hoàn lại là chỗ của ngày đã qua nên vô nghĩa, nhưng lượt VOUCHER
         // thì hoàn thật - khách đi tour xong vẫn lấy lại được voucher đã dùng.
-        mockTour.setDuration("1 ngày");
         Booking booking = bookingOfMockUser("CONFIRMED", LocalDate.now().minusDays(1));
         when(entityLocker.lockForUpdate(Booking.class, 99L)).thenReturn(Optional.of(booking));
         when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
@@ -396,7 +291,7 @@ class BookingServiceImplTest {
                 () -> bookingService.cancelBooking(99L, 1L));
 
         assertTrue(ex.getMessage().contains("đã khởi hành"), ex.getMessage());
-        verify(tourScheduleRepository, never()).restoreSlots(any(), any(), any(), anyInt());
+        verify(departureService, never()).release(any(), anyInt());
     }
 
     @Test
@@ -407,7 +302,7 @@ class BookingServiceImplTest {
         assertFalse(bookingService.cancelBookingBySystem(99L, "PayOS báo giao dịch EXPIRED"));
 
         assertEquals("PAID", booking.getStatus());
-        verify(tourScheduleRepository, never()).restoreSlots(any(), any(), any(), anyInt());
+        verify(departureService, never()).release(any(), anyInt());
     }
 
     @Test
@@ -417,7 +312,7 @@ class BookingServiceImplTest {
 
         assertFalse(bookingService.cancelBookingBySystem(99L, "PayOS báo giao dịch CANCELLED"));
 
-        verify(tourScheduleRepository, never()).restoreSlots(any(), any(), any(), anyInt());
+        verify(departureService, never()).release(any(), anyInt());
         verify(bookingRepository, never()).save(any(Booking.class));
     }
 
@@ -428,44 +323,14 @@ class BookingServiceImplTest {
         // được gì, chỉ làm việc hủy thất bại khi tài khoản chủ đơn đã bị xóa.
         LocalDate travelDate = LocalDate.now().plusDays(7);
         Booking booking = bookingOfMockUser("CONFIRMED", travelDate);
-        booking.setDurationDays(2);
         when(entityLocker.lockForUpdate(Booking.class, 99L)).thenReturn(Optional.of(booking));
         when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
 
         assertTrue(bookingService.cancelBookingBySystem(99L, "quá hạn thanh toán"));
 
         assertEquals("CANCELLED", booking.getStatus());
-        verify(tourScheduleRepository).restoreSlots(10L, travelDate, travelDate.plusDays(1), 3);
+        verify(departureService).release(7L, 3);
         verifyNoInteractions(userRepository);
-    }
-
-    @Test
-    void createBooking_ShouldReadWeeksAsSevenDays() {
-        // "1 tuần" từng rơi vào nhánh "lấy con số đầu tiên" và trả về 1: tour cả
-        // tuần mà chỉ giữ chỗ đúng ngày khởi hành.
-        LocalDate travelDate = LocalDate.now().plusDays(7);
-        mockTour.setDuration("1 tuần");
-
-        BookingRequest request = new BookingRequest();
-        request.setTourId(10L);
-        request.setTravelDate(travelDate);
-        request.setNumberOfPeople(2);
-
-        when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
-        when(tourRepository.findById(10L)).thenReturn(Optional.of(mockTour));
-        when(tourScheduleRepository.insertIfAbsent(anyLong(), any(LocalDate.class), anyInt())).thenReturn(1);
-        when(tourScheduleRepository.deductSlots(anyLong(), any(LocalDate.class), anyInt())).thenReturn(1);
-        when(tourScheduleRepository.findFirstByTourIdAndDepartureDate(10L, travelDate))
-                .thenReturn(Optional.of(new TourSchedule()));
-        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(bookingMapper.toResponse(any(Booking.class))).thenReturn(new BookingResponse());
-
-        bookingService.createBooking(request, 1L);
-
-        for (int i = 0; i < 7; i++) {
-            verify(tourScheduleRepository).deductSlots(eq(10L), eq(travelDate.plusDays(i)), eq(2));
-        }
-        verify(tourScheduleRepository, never()).deductSlots(eq(10L), eq(travelDate.plusDays(7)), eq(2));
     }
 
     /** 7% cua 1.999.999 la 139.999,93 - PayOS khong thu duoc phan le. */
@@ -480,7 +345,7 @@ class BookingServiceImplTest {
     @Test
     void createBooking_ShouldRememberTheTourAsItWasSold() {
         mockTour.setTitle("Đà Nẵng 3 ngày");
-        mockTour.setDuration("3 ngày 2 đêm");
+        mockTour.setDurationDays(3);
         LocalDate travelDate = LocalDate.now().plusDays(7);
         BookingRequest request = new BookingRequest();
         request.setTourId(10L);
@@ -488,7 +353,8 @@ class BookingServiceImplTest {
         request.setNumberOfPeople(1);
         when(userRepository.findById(1L)).thenReturn(Optional.of(mockUser));
         when(tourRepository.findById(10L)).thenReturn(Optional.of(mockTour));
-        when(tourScheduleRepository.deductSlots(anyLong(), any(LocalDate.class), anyInt())).thenReturn(1);
+        TourSchedule departure = new TourSchedule();
+        when(departureService.reserve(10L, travelDate, 1)).thenReturn(departure);
         when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
 
         bookingService.createBooking(request, 1L);
@@ -497,6 +363,7 @@ class BookingServiceImplTest {
         verify(bookingRepository).save(saved.capture());
         assertEquals("Đà Nẵng 3 ngày", saved.getValue().getTourTitle());
         assertEquals(3, saved.getValue().getDurationDays());
+        assertSame(departure, saved.getValue().getSchedule());
     }
 
     /** Voucher giam het: khong con gi de tra, nen duyet xong la xong. */

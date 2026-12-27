@@ -9,7 +9,10 @@ import { useWishlistStore } from '../store/useWishlistStore';
 import { useAuthStore } from '../store/useAuthStore';
 import TourCard from '../components/TourCard';
 import api from '../api/axiosConfig';
+import DeparturePicker from '../components/DeparturePicker';
+import { DepartureService } from '../services/DepartureService';
 import { formatPrice } from '../utils/formatPrice';
+import { formatDate } from '../utils/formatDate';
 import { useTranslation } from 'react-i18next';
 import '../styles/tourDetail.css';
 
@@ -57,16 +60,14 @@ const TourDetail: React.FC = () => {
   });
   const relatedTours = (relatedToursResponse?.content || []).filter((t: any) => t.id !== tourId).slice(0, 3);
 
-  // 4. Fetch Available Slots
-  const { data: availableSlotsForDate = null } = useQuery({
-    queryKey: ['tourSlots', tourId, startDate],
-    queryFn: async () => {
-      const res: any = await api.get(`/tours/${tourId}/schedules?date=${startDate}`);
-      return res.data; // res is already the response body due to axios interceptor
-    },
-    enabled: !!(startDate && tourId),
-    staleTime: 0, // Always fetch fresh slot data
+  // 4. Các đoàn đang nhận khách
+  const { data: departures = [], isLoading: departuresLoading, isError: departuresError } = useQuery({
+    queryKey: ['departures', tourId],
+    queryFn: () => DepartureService.getOpenDepartures(tourId!),
+    enabled: !!tourId,
+    staleTime: 0, // Số chỗ đổi liên tục, luôn lấy bản mới
   });
+  const selected = departures.find((departure) => departure.departureDate === startDate);
 
   // Gallery State
   const [showGallery, setShowGallery] = useState(false);
@@ -77,13 +78,13 @@ const TourDetail: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [slug]);
 
-  const handleBooking = (e: React.FormEvent) => {
-    e.preventDefault();
+  /** Các điều kiện chung trước khi đặt hoặc bỏ vào giỏ. Không đạt thì báo lý do và trả về null. */
+  const checkSelection = (loginMessage: string) => {
     if (!currentUser) {
       Swal.fire({
         icon: 'info',
         title: 'Yêu cầu đăng nhập',
-        text: 'Vui lòng đăng nhập để tiếp tục đặt tour.',
+        text: loginMessage,
         showCancelButton: true,
         confirmButtonText: 'Đăng nhập',
         cancelButtonText: 'Hủy',
@@ -93,55 +94,33 @@ const TourDetail: React.FC = () => {
           navigate('/login', { state: { from: `/tours/${slug}` } });
         }
       });
-      return;
-    }
-    if (guests <= 0) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Số lượng không hợp lệ',
-        text: 'Vui lòng chọn số lượng khách ít nhất là 1.',
-        confirmButtonColor: 'var(--primary)'
-      });
-      return;
-    }
-    if (isSoldOut) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Tour Đã Hết Chỗ',
-        text: 'Rất tiếc, tour này hiện tại đã hết chỗ. Vui lòng chọn ngày khởi hành khác hoặc tham khảo các tour tương tự.',
-        confirmButtonColor: 'var(--primary)'
-      });
-      return;
-    }
-    if (!startDate) {
-      Swal.fire({
-        icon: 'warning',
-        title: t('tourDetail.noDateAlert'),
-        text: t('tourDetail.noDateText'),
-        confirmButtonColor: 'var(--primary)'
-      });
-      return;
+      return null;
     }
 
-    const selected = new Date(startDate);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    selected.setHours(0, 0, 0, 0);
-
-    if (selected <= today) {
-      Swal.fire({
-        icon: 'warning',
-        title: t('tourDetail.invalidDateTitle'),
-        text: t('tourDetail.invalidDateText'),
-        confirmButtonColor: 'var(--primary)'
-      });
-      return;
+    const warn = (title: string, text: string) => {
+      Swal.fire({ icon: 'warning', title, text, confirmButtonColor: 'var(--primary)' });
+      return null;
+    };
+    if (guests <= 0) return warn('Số lượng không hợp lệ', 'Vui lòng chọn số lượng khách ít nhất là 1.');
+    if (departures.length === 0) return warn(t('tourDetail.noDeparturesBtn'), departuresMessage);
+    if (isSoldOut) return warn(t('tourDetail.soldOutAlert'), t('tourDetail.soldOutText'));
+    if (!selected) return warn(t('tourDetail.noDateTitle'), t('tourDetail.noDateText'));
+    if (guests > selected.availableSlots) {
+      return warn('Vượt quá số lượng', `Đoàn này chỉ còn ${selected.availableSlots} chỗ trống.`);
     }
+    return selected;
+  };
+
+  const handleBooking = (e: React.FormEvent) => {
+    e.preventDefault();
+    const departure = checkSelection('Vui lòng đăng nhập để tiếp tục đặt tour.');
+    if (!departure) return;
     navigate(`/checkout/${tour.slug || tour.id}`, { 
       state: { 
         tourId: tour.id, 
         guests, 
-        startDate, 
+        startDate: departure.departureDate, 
+        returnDate: departure.returnDate,
         totalPrice: tour.price * guests,
         tourTitle: tour.title
       } 
@@ -149,102 +128,32 @@ const TourDetail: React.FC = () => {
   };
 
   const handleAddToCart = async () => {
-    if (!currentUser) {
-      Swal.fire({
-        icon: 'info',
-        title: 'Yêu cầu đăng nhập',
-        text: 'Vui lòng đăng nhập để thêm tour vào giỏ hàng.',
-        showCancelButton: true,
-        confirmButtonText: 'Đăng nhập',
-        cancelButtonText: 'Hủy',
-        confirmButtonColor: 'var(--primary)'
-      }).then((result) => {
-        if (result.isConfirmed) {
-          navigate('/login', { state: { from: `/tours/${slug}` } });
-        }
-      });
-      return;
-    }
-    if (guests <= 0) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Số lượng không hợp lệ',
-        text: 'Vui lòng chọn số lượng khách ít nhất là 1.',
-        confirmButtonColor: 'var(--primary)'
-      });
-      return;
-    }
-    if (isSoldOut) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Tour Đã Hết Chỗ',
-        text: 'Rất tiếc, tour này hiện tại đã hết chỗ. Vui lòng chọn ngày khởi hành khác hoặc tham khảo các tour tương tự.',
-        confirmButtonColor: 'var(--primary)'
-      });
-      return;
-    }
-    if (!startDate) {
-      Swal.fire({
-        icon: 'warning',
-        title: t('tourDetail.noDateCartTitle'),
-        text: t('tourDetail.noDateCartText'),
-        confirmButtonColor: 'var(--primary)'
-      });
-      return;
-    }
-
-    const selected = new Date(startDate);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    selected.setHours(0, 0, 0, 0);
-
-    if (selected <= today) {
-      Swal.fire({
-        icon: 'warning',
-        title: t('tourDetail.invalidDateTitle'),
-        text: t('tourDetail.invalidDateText'),
-        confirmButtonColor: 'var(--primary)'
-      });
-      return;
-    }
-    
-    const existingItem = cart.find(item => item.tourId === tour.id && item.startDate === startDate);
-    const totalRequested = guests + (existingItem ? existingItem.guests : 0);
-
-    if (totalRequested > slotsLeft) {
-      Swal.fire({
-        icon: 'warning',
-        title: 'Vượt quá số lượng',
-        text: `Bạn đã có ${existingItem ? existingItem.guests : 0} vé trong giỏ hàng. Số chỗ trống còn lại cho ngày này chỉ là ${slotsLeft}.`,
-        confirmButtonColor: 'var(--primary)'
-      });
-      return;
-    }
+    const departure = checkSelection('Vui lòng đăng nhập để thêm tour vào giỏ hàng.');
+    if (!departure) return;
 
     try {
+      const isExisting = cart.some(item => item.tourId === tour.id && item.startDate === departure.departureDate);
       await addToCart({
         tourId: tour.id,
         tourTitle: tour.title,
         price: tour.price,
         imageUrl: tour.imageUrl || FALLBACK_IMAGE,
         guests: guests,
-        startDate: startDate
+        startDate: departure.departureDate
       });
-      
-      const isExisting = cart.some(item => item.tourId === tour.id && item.startDate === startDate);
-      const newCount = isExisting ? cart.length : cart.length + 1;
 
       Swal.fire({
         icon: 'success',
         title: t('tourDetail.successTitle'),
-        html: t('tourDetail.addCartSuccess', { count: newCount }),
+        html: t('tourDetail.addCartSuccess', { count: isExisting ? cart.length : cart.length + 1 }),
         confirmButtonColor: 'var(--primary)'
       });
-    } catch (error) {
+    } catch (error: any) {
       Swal.fire({
         icon: 'error',
         title: 'Lỗi',
-        text: 'Đã có lỗi xảy ra khi thêm vào giỏ hàng. Vui lòng thử lại sau.',
+        // Máy chủ nói rõ lý do, ví dụ cộng với số khách đã có trong giỏ thì vượt số chỗ.
+        text: error.response?.data?.message || 'Đã có lỗi xảy ra khi thêm vào giỏ hàng. Vui lòng thử lại sau.',
         confirmButtonColor: '#ef4444'
       });
     }
@@ -273,19 +182,22 @@ const TourDetail: React.FC = () => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const slotsLeft = startDate 
-    ? (availableSlotsForDate !== null ? availableSlotsForDate : (tour.availableSlots || 0))
-    : (tour.availableSlots || 0);
+  const nextDeparture = departures.find((departure) => departure.bookable);
+  const isSoldOut = tour.status === 'SOLD_OUT' || (departures.length > 0 && !nextDeparture);
+  // Chỉ giục khách khi chỗ của đoàn đang chọn thực sự sắp hết.
+  const isAlmostFull = !!selected && selected.availableSlots <= 5;
+  const canBook = !isSoldOut && departures.length > 0;
+  const departuresMessage = t(departuresError ? 'tourDetail.departuresError' : 'tourDetail.noDepartures');
 
-  const isSoldOut = tour.status === 'SOLD_OUT' || slotsLeft <= 0;
-  // Chỉ giục khách khi chỗ thực sự sắp hết.
-  const isAlmostFull = !isSoldOut && slotsLeft <= 5;
-
-  const slotsMessage = isSoldOut
-    ? t(startDate ? 'tourDetail.soldOutBadge' : 'tourDetail.soldOutGeneral')
-    : isAlmostFull
-      ? t(startDate ? 'tourDetail.sellingFast' : 'tourDetail.slotsLeftGeneral', { slots: slotsLeft })
-      : t(startDate ? 'tourDetail.slotsForDate' : 'tourDetail.slotsGeneral', { slots: slotsLeft });
+  const slotsMessage = departuresLoading
+    ? t('tourDetail.departuresLoading')
+    : departures.length === 0
+      ? departuresMessage
+      : isSoldOut
+        ? t('tourDetail.soldOutGeneral')
+        : selected
+          ? t(isAlmostFull ? 'tourDetail.sellingFast' : 'tourDetail.slotsForDate', { slots: selected.availableSlots })
+          : t('tourDetail.nextDeparture', { date: formatDate(nextDeparture?.departureDate) });
 
   const saved = isInWishlist(tour.id);
 
@@ -524,18 +436,9 @@ const TourDetail: React.FC = () => {
               <p className={`booking-card__slots ${isSoldOut || isAlmostFull ? 'is-urgent' : ''}`}>{slotsMessage}</p>
 
               <form onSubmit={handleBooking}>
-                <div className="input-group">
-                  <label className="input-label" htmlFor="departure-date">{t('tourDetail.departureDate')}</label>
-                  <input
-                    id="departure-date"
-                    className="input-field"
-                    type="date"
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    min={new Date().toISOString().split('T')[0]}
-                    required
-                  />
-                </div>
+                {departures.length > 0 && (
+                  <DeparturePicker departures={departures} value={startDate} onChange={setStartDate} />
+                )}
 
                 <div className="input-group">
                   <label className="input-label" htmlFor="guest-count">{t('tourDetail.passengers')}</label>
@@ -544,9 +447,9 @@ const TourDetail: React.FC = () => {
                     className="input-field"
                     type="number"
                     min="1"
-                    max={slotsLeft > 0 ? slotsLeft : 1}
+                    max={selected?.availableSlots}
                     value={guests}
-                    onChange={(e) => setGuests(parseInt(e.target.value))}
+                    onChange={(e) => setGuests(parseInt(e.target.value) || 0)}
                     required
                     disabled={isSoldOut}
                   />
@@ -559,10 +462,10 @@ const TourDetail: React.FC = () => {
                 </dl>
 
                 {/* Vẫn bấm được khi hết chỗ: handleBooking giải thích lý do. */}
-                <button type="submit" className={`btn btn-cta btn-block ${isSoldOut ? 'is-sold-out' : ''}`}>
-                  {isSoldOut ? t('tourDetail.soldOutBtn') : t('tourDetail.bookNow')}
+                <button type="submit" className={`btn btn-cta btn-block ${canBook ? '' : 'is-sold-out'}`}>
+                  {canBook ? t('tourDetail.bookNow') : t(isSoldOut ? 'tourDetail.soldOutBtn' : 'tourDetail.noDeparturesBtn')}
                 </button>
-                <button type="button" onClick={handleAddToCart} className={`btn btn-outline btn-block ${isSoldOut ? 'is-sold-out' : ''}`}>
+                <button type="button" onClick={handleAddToCart} className={`btn btn-outline btn-block ${canBook ? '' : 'is-sold-out'}`}>
                   <FaShoppingCart aria-hidden="true" /> {t('tourDetail.addToCart')}
                 </button>
               </form>

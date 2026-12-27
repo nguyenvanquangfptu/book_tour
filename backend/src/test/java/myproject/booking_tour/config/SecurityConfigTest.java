@@ -119,6 +119,25 @@ class SecurityConfigTest {
                 .andExpect(status().isOk());
     }
 
+    /** Truoc day chi /api/admin/dashboard bi khoa, endpoint quan tri moi roi vao "da dang nhap la duoc". */
+    @Test
+    void onlyAdmins_ShouldManageDepartures() throws Exception {
+        var url = "/api/admin/tours/999999/departures";
+        mockMvc.perform(get(url)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get(url).header("Authorization", bearer(CUSTOMER_USERNAME))).andExpect(status().isForbidden());
+        for (var method : List.of(org.springframework.http.HttpMethod.POST, org.springframework.http.HttpMethod.PUT,
+                org.springframework.http.HttpMethod.DELETE)) {
+            mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request(method, url + "/1")
+                            .contentType("application/json").content("{}")
+                            .header("Authorization", bearer(CUSTOMER_USERNAME)))
+                    .andExpect(status().isForbidden());
+        }
+        // Qua duoc cua phan quyen thi moi toi luot "khong co tour nay".
+        mockMvc.perform(get(url).header("Authorization", bearer(adminUsername))).andExpect(status().isNotFound());
+        // Khach vang lai xem duoc lich khoi hanh cong khai.
+        mockMvc.perform(get("/api/tours/999999/departures")).andExpect(status().isNotFound());
+    }
+
     @Test
     void customer_ShouldNotBeAbleToUploadInBulk() throws Exception {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders

@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FaRegHeart, FaHeart, FaStar, FaMapMarkerAlt, FaRegClock, FaRoute } from 'react-icons/fa';
+import { FaRegHeart, FaHeart, FaStar, FaMapMarkerAlt, FaRegCalendarAlt, FaRegClock, FaRoute } from 'react-icons/fa';
 import { useTranslation } from 'react-i18next';
 import { formatPrice } from '../utils/formatPrice';
+import { formatDate } from '../utils/formatDate';
 import { useWishlistStore } from '../store/useWishlistStore';
 import { useAuthStore } from '../store/useAuthStore';
 import Swal from 'sweetalert2';
@@ -21,6 +22,8 @@ export interface TourCardData {
   destination?: string;
   duration?: string | number;
   transport?: string;
+  /** null: chưa có đoàn nào nhận khách. Bỏ trống: nơi gọi không biết. */
+  nextDeparture?: string | null;
   rating?: number;
   reviewCount?: number;
 }
@@ -160,6 +163,12 @@ const TourCard: React.FC<TourProps> = ({ tour, layout = 'grid' }) => {
         <ul className="tour-card__meta">
           {tour.duration && <li><FaRegClock aria-hidden="true" /> {tour.duration}</li>}
           {tour.transport && <li><FaRoute aria-hidden="true" /> {tour.transport}</li>}
+          {tour.nextDeparture !== undefined && (
+            <li>
+              <FaRegCalendarAlt aria-hidden="true" />{' '}
+              {tour.nextDeparture ? t('tourCard.nextDeparture', { date: formatDate(tour.nextDeparture) }) : t('tourCard.noDeparture')}
+            </li>
+          )}
         </ul>
       </div>
 

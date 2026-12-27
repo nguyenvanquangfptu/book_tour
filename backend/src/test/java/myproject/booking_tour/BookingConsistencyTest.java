@@ -106,17 +106,24 @@ class BookingConsistencyTest {
         return users.save(user);
     }
 
-    private Tour tour(String duration, int price) {
+    private Tour tour(int durationDays, int price) {
         int n = SEQUENCE.incrementAndGet();
         Tour tour = new Tour();
         tour.setTitle("Tour " + n);
         tour.setSlug("consistency-tour-" + n);
         tour.setPrice(BigDecimal.valueOf(price));
-        tour.setDuration(duration);
+        tour.setDurationDays(durationDays);
         tour.setMaxPeople(20);
-        tour.setAvailableSlots(20);
         tour.setStatus("ACTIVE");
-        return tours.save(tour);
+        tours.save(tour);
+
+        TourSchedule departure = new TourSchedule();
+        departure.setTour(tour);
+        departure.setDepartureDate(day);
+        departure.setCapacity(20);
+        departure.setAvailableSlots(20);
+        schedules.save(departure);
+        return tour;
     }
 
     private Voucher voucher(double percent) {
@@ -186,7 +193,7 @@ class BookingConsistencyTest {
     @Test
     void cancellingTwiceAtOnce_ShouldGiveTheSeatsBackOnlyOnce() throws Exception {
         User user = customer();
-        Tour tour = tour("1 ngày", 2500);
+        Tour tour = tour(1, 2500);
         Long id = book(user, tour, null);
         assertEquals(18, slots(tour, 0));
 
@@ -201,7 +208,7 @@ class BookingConsistencyTest {
     @Test
     void cancellingWhileMoneyArrives_ShouldLeaveAConsistentBooking() throws Exception {
         User user = customer();
-        Tour tour = tour("1 ngày", 2500);
+        Tour tour = tour(1, 2500);
         Long id = book(user, tour, null);
         setStatus(id, "CONFIRMED");
         Long paymentId = pendingPayment(id);
@@ -234,7 +241,7 @@ class BookingConsistencyTest {
     void paidBooking_ShouldSurviveItsTourAndItsOwnerBeingDeleted() {
         BigDecimal revenueBefore = dashboardService.getDashboardStats().getTotalRevenue();
         User user = customer();
-        Tour tour = tour("2 ngày", 900_000);
+        Tour tour = tour(2, 900_000);
         Long id = book(user, tour, null);
         setStatus(id, "PAID");
         // Don thu hai cua cung tour: hai don dung chung mot proxy.
@@ -277,8 +284,8 @@ class BookingConsistencyTest {
     void dashboard_ShouldIgnoreBookingsNobodyPaidFor() {
         DashboardStatsResponse before = dashboardService.getDashboardStats();
         User user = customer();
-        setStatus(book(user, tour("1 ngày", 700_000), null), "CONFIRMED");
-        book(user, tour("1 ngày", 700_000), null);
+        setStatus(book(user, tour(1, 700_000), null), "CONFIRMED");
+        book(user, tour(1, 700_000), null);
 
         DashboardStatsResponse after = dashboardService.getDashboardStats();
 
@@ -289,7 +296,7 @@ class BookingConsistencyTest {
     @Test
     void unpaidBooking_ShouldStillBeCancellable_AfterTourAndVoucherAreDeleted() {
         User user = customer();
-        Tour tour = tour("2 ngày", 2500);
+        Tour tour = tour(2, 2500);
         Voucher voucher = voucher(10);
         Long id = book(user, tour, voucher);
         setStatus(id, "CONFIRMED");
@@ -302,26 +309,30 @@ class BookingConsistencyTest {
 
         assertEquals("CANCELLED", statusOf(id));
         assertEquals(20, slots(tour, 0));
-        assertEquals(20, slots(tour, 1));
         assertEquals(0, jdbc.queryForObject("SELECT used_count FROM vouchers WHERE id = ?", Integer.class, voucher.getId()));
     }
 
+    /** Mot don chi dung toi mot doan, va giu nguyen ngay ve luc dat. */
     @Test
-    void cancelling_ShouldGiveBackTheDaysThatWereTaken_NotTheToursNewLength() {
+    void booking_ShouldTouchOnlyItsOwnDeparture_EvenIfTheTourIsLaterShortened() {
         User user = customer();
-        Tour tour = tour("3 ngày 2 đêm", 2500);
+        Tour tour = tour(3, 2500);
         Long id = book(user, tour, null);
-        jdbc.update("UPDATE tours SET duration = '1 ngày' WHERE id = ?", tour.getId());
+        jdbc.update("UPDATE tours SET duration_days = 1 WHERE id = ?", tour.getId());
+
+        assertEquals(18, slots(tour, 0));
+        assertNull(slots(tour, 1));
+        assertEquals(day.plusDays(2), bookingService.getMyBookings(user.getId()).get(0).getReturnDate());
 
         bookingService.cancelBooking(id, user.getId());
 
-        assertEquals(List.of(20, 20, 20), List.of(slots(tour, 0), slots(tour, 1), slots(tour, 2)));
+        assertEquals(20, slots(tour, 0));
     }
 
     @Test
     void deletingATour_ShouldBeRefused_WhileBookingsAreUnfinished() {
         User user = customer();
-        Tour tour = tour("1 ngày", 2500);
+        Tour tour = tour(1, 2500);
         Long id = book(user, tour, null);
 
         BadRequestException refused = assertThrows(BadRequestException.class, () -> tourService.deleteTour(tour.getId()));
@@ -352,8 +363,8 @@ class BookingConsistencyTest {
     @Test
     void cart_ShouldStillOpen_AfterOneOfItsToursIsDeleted() {
         User user = customer();
-        Tour gone = tour("1 ngày", 2500);
-        Tour kept = tour("1 ngày", 2500);
+        Tour gone = tour(1, 2500);
+        Tour kept = tour(1, 2500);
         cartService.addToCart(user.getId(), item(gone, day));
         cartService.addToCart(user.getId(), item(kept, day));
         tours.softDelete(gone.getId());
@@ -366,11 +377,11 @@ class BookingConsistencyTest {
     @Test
     void cart_ShouldRefuseToursThatCannotBeBooked() {
         User user = customer();
-        Tour draft = tour("1 ngày", 2500);
+        Tour draft = tour(1, 2500);
         jdbc.update("UPDATE tours SET status = 'INACTIVE' WHERE id = ?", draft.getId());
         assertThrows(BadRequestException.class, () -> cartService.addToCart(user.getId(), item(draft, day)));
 
-        Tour open = tour("1 ngày", 2500);
+        Tour open = tour(1, 2500);
         assertThrows(BadRequestException.class,
                 () -> cartService.addToCart(user.getId(), item(open, LocalDate.now().minusDays(1))));
     }
@@ -383,17 +394,9 @@ class BookingConsistencyTest {
         return request;
     }
 
-    /** "0 ngày" truoc day dat duoc ma khong tru cho cua ngay nao. */
-    @Test
-    void zeroDayTour_ShouldStillTakeASeat() {
-        Tour tour = tour("0 ngày", 2500);
-        book(customer(), tour, null);
-        assertEquals(18, slots(tour, 0));
-    }
-
     @Test
     void freeBooking_ShouldBeDoneOnceApproved() {
-        Long id = book(customer(), tour("1 ngày", 2500), voucher(100));
+        Long id = book(customer(), tour(1, 2500), voucher(100));
 
         bookingService.confirmBooking(id);
 

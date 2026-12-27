@@ -3,6 +3,7 @@ import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { FaChevronLeft, FaShieldAlt, FaCheckCircle } from 'react-icons/fa';
 import Swal from 'sweetalert2';
 import { formatPrice } from '../utils/formatPrice';
+import { formatDate } from '../utils/formatDate';
 import { isValidEmail } from '../utils/validation';
 import { BookingService } from '../services/BookingService';
 import { VoucherService } from '../services/VoucherService';
@@ -17,6 +18,7 @@ interface LocationState {
   tourTitle: string;
   guests: number;
   startDate: string;
+  returnDate?: string;
   totalPrice: number;
 }
 
@@ -266,7 +268,8 @@ const Checkout: React.FC = () => {
 
             <div className="summary-tour">
               <h3>{state.tourTitle}</h3>
-              <p><span>{t('checkout.departureDate')}</span><strong>{state.startDate}</strong></p>
+              <p><span>{t('checkout.departureDate')}</span><strong>{formatDate(state.startDate)}</strong></p>
+              {state.returnDate && <p><span>{t('checkout.returnDate')}</span><strong>{formatDate(state.returnDate)}</strong></p>}
               <p><span>{t('checkout.guests')}</span><strong>{state.guests} {t('checkout.guestsCount')}</strong></p>
             </div>
 

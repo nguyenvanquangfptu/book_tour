@@ -20,10 +20,12 @@ public class TourResponse {
     private String description;
     private BigDecimal price;
     private String duration;
+    private Integer durationDays;
     private String imageUrl;
 
     private Integer maxPeople;
-    private Integer availableSlots;
+    /** Ngay khoi hanh gan nhat con cho. Chi co trong ket qua tim kiem. */
+    private java.time.LocalDate nextDeparture;
     private String status;
     private String tourType;
     private String transport;

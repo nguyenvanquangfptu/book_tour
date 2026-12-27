@@ -5,6 +5,7 @@ import myproject.booking_tour.entity.Booking;
 import myproject.booking_tour.entity.Tour;
 import myproject.booking_tour.entity.User;
 import myproject.booking_tour.repository.ReviewRepository;
+import myproject.booking_tour.service.DepartureService;
 import myproject.booking_tour.utils.ProxyIds;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -29,6 +30,9 @@ public class BookingMapper {
         response.setStatus(booking.getStatus());
         response.setBookingDate(booking.getBookingDate());
         response.setTravelDate(booking.getTravelDate());
+        if (booking.getTravelDate() != null && booking.getDurationDays() != null) {
+            response.setReturnDate(DepartureService.returnDate(booking.getTravelDate(), booking.getDurationDays()));
+        }
 
         try {
             if (booking.getUser() != null) {

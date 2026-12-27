@@ -50,11 +50,16 @@ public class Tour {
 
 
 
+    /** Suc chua mac dinh khi mo mot doan moi. Moi doan giu suc chua rieng cua no. */
     @Column(name = "max_people")
     private Integer maxPeople;
 
-    @Column(name = "available_slots")
-    private Integer availableSlots;
+    /**
+     * So ngay tour keo dai, dung de tinh ngay ve. Cot "duration" o tren la chu
+     * hien cho khach ("3 ngày 2 đêm"), khong dung de tinh toan.
+     */
+    @Column(name = "duration_days", nullable = false)
+    private Integer durationDays = 1;
 
     @Column(length = 50)
     private String status;

@@ -97,8 +97,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/vouchers/code/**").hasAnyRole("CUSTOMER", "ADMIN")
                 .requestMatchers("/api/vouchers/**").hasRole("ADMIN")
 
-                // Admin Dashboard Endpoints
-                .requestMatchers("/api/admin/dashboard/**").hasRole("ADMIN")
+                // Moi endpoint quan tri: dashboard, lich khoi hanh
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
                 // Contact Message Endpoints
                 .requestMatchers(HttpMethod.POST, "/api/contacts").permitAll()

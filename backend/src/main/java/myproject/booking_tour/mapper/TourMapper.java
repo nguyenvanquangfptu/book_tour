@@ -34,7 +34,7 @@ public class TourMapper {
         tour.setImageUrl(request.getImageUrl());
 
         tour.setMaxPeople(request.getMaxPeople());
-        tour.setAvailableSlots(request.getAvailableSlots());
+        tour.setDurationDays(request.getDurationDays());
         tour.setStatus(request.getStatus());
         tour.setTourType(request.getTourType());
         tour.setTransport(request.getTransport());
@@ -69,7 +69,7 @@ public class TourMapper {
         response.setImageUrl(tour.getImageUrl());
 
         response.setMaxPeople(tour.getMaxPeople());
-        response.setAvailableSlots(tour.getAvailableSlots());
+        response.setDurationDays(tour.getDurationDays());
         response.setStatus(tour.getStatus());
         response.setTourType(tour.getTourType());
         response.setTransport(tour.getTransport());
