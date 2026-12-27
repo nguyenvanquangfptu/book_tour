@@ -142,6 +142,20 @@ class SecurityConfigTest {
         mockMvc.perform(get("/api/tours/999999/departures")).andExpect(status().isNotFound());
     }
 
+    /** Tin nhan chua ten, email va noi dung cua khach khac. */
+    @Test
+    void onlyAdmins_ShouldReadAndUpdateContactMessages() throws Exception {
+        var statusUrl = "/api/contacts/999999/status?status=RESOLVED";
+        mockMvc.perform(get("/api/contacts")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/contacts").header("Authorization", bearer(CUSTOMER_USERNAME))).andExpect(status().isForbidden());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(statusUrl)
+                .header("Authorization", bearer(CUSTOMER_USERNAME))).andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/contacts").header("Authorization", bearer(adminUsername))).andExpect(status().isOk());
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(statusUrl)
+                .header("Authorization", bearer(adminUsername))).andExpect(status().isNotFound());
+    }
+
     @Test
     void customer_ShouldNotBeAbleToUploadInBulk() throws Exception {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders

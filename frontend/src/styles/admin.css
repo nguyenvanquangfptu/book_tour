@@ -57,6 +57,16 @@
   font-weight: 700;
 }
 
+.admin-nav-badge {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 20px;
+  background: var(--danger);
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .admin-nav-item.is-home {
   margin-bottom: 10px;
   border: 1px solid var(--border-color);
@@ -209,14 +219,17 @@
 
 /* Cot hanh dong luon nhin thay, ke ca khi bang phai cuon ngang */
 .admin-table--bookings th:last-child,
-.admin-table--bookings td:last-child {
+.admin-table--bookings td:last-child,
+.contact-table th:last-child,
+.contact-table td:last-child {
   box-shadow: inset 0 -1px var(--border-color);
   position: sticky;
   right: 0;
   background: white;
 }
 
-.admin-table--bookings th:last-child {
+.admin-table--bookings th:last-child,
+.contact-table th:last-child {
   background: var(--surface-dim);
 }
 
@@ -393,6 +406,74 @@
   justify-content: flex-end;
   gap: 12px;
   margin-top: 20px;
+}
+
+/* Tin nhan lien he */
+.contact-search {
+  position: relative;
+  max-width: 420px;
+  margin: 16px 0;
+}
+
+.contact-search svg {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  color: var(--text-muted);
+  transform: translateY(-50%);
+}
+
+.contact-search input {
+  padding-left: 44px;
+}
+
+/* Khach go gi cung duoc, ke ca mot chuoi dai khong dau cach */
+.contact-table__text,
+.contact-detail h3,
+.contact-detail dd,
+.contact-detail__message {
+  overflow-wrap: anywhere;
+}
+
+.contact-table {
+  min-width: 640px;
+}
+
+.contact-table__text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.contact-table small {
+  color: var(--text-muted);
+}
+
+.contact-table td:nth-child(n + 3) {
+  white-space: nowrap;
+}
+
+.contact-detail dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 20px;
+}
+
+.contact-detail dt {
+  color: var(--text-muted);
+}
+
+.contact-detail__message {
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--surface-dim);
+  border-radius: 8px;
+  white-space: pre-wrap;
+}
+
+.contact-detail .modal-actions {
+  flex-wrap: wrap;
 }
 
 /* Lich khoi hanh cua tour */

@@ -215,7 +215,8 @@
   white-space: nowrap;
 }
 
-.status--PENDING {
+.status--PENDING,
+.status--NEW {
   background: #fef3c7;
   color: #92400e;
 }
@@ -225,7 +226,8 @@
   color: #3730a3;
 }
 
-.status--PAID {
+.status--PAID,
+.status--RESOLVED {
   background: #dcfce7;
   color: #166534;
 }

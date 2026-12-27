@@ -1,13 +1,16 @@
 import React, { Suspense } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { FaMapMarkedAlt, FaTicketAlt, FaSignOutAlt, FaTachometerAlt, FaHome, FaHotel, FaStar } from 'react-icons/fa';
+import { FaMapMarkedAlt, FaTicketAlt, FaSignOutAlt, FaTachometerAlt, FaHome, FaHotel, FaStar, FaEnvelope } from 'react-icons/fa';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useContactMessages } from '../../hooks/useContactMessages';
 import '../../styles/admin.css';
 import PageFallback from '../PageFallback';
 
 const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { data: messages = [] } = useContactMessages();
+  const unresolved = messages.filter(m => m.status === 'NEW').length;
 
   const handleLogout = () => {
     useAuthStore.getState().logout();
@@ -61,6 +64,13 @@ const AdminLayout: React.FC = () => {
             className={`admin-nav-item ${location.pathname.includes('/admin/vouchers') ? 'active' : ''}`}
           >
             <FaTicketAlt /> Quản lý Voucher
+          </Link>
+          <Link 
+            to="/admin/contacts" 
+            className={`admin-nav-item ${location.pathname.includes('/admin/contacts') ? 'active' : ''}`}
+          >
+            <FaEnvelope /> Tin nhắn liên hệ
+            {unresolved > 0 && <span className="admin-nav-badge" aria-label={`${unresolved} tin chưa xử lý`}>{unresolved}</span>}
           </Link>
         </nav>
         <div className="admin-sidebar-footer">

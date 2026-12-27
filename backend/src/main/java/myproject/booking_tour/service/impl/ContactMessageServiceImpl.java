@@ -13,12 +13,15 @@ import myproject.booking_tour.service.EmailService;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
 @lombok.extern.slf4j.Slf4j
 @RequiredArgsConstructor
 public class ContactMessageServiceImpl implements ContactMessageService {
+
+    private static final Set<String> STATUSES = Set.of("NEW", "RESOLVED");
 
     private final ContactMessageRepository contactMessageRepository;
     private final EmailService emailService;
@@ -86,6 +89,9 @@ public class ContactMessageServiceImpl implements ContactMessageService {
 
     @Override
     public ContactMessageResponse updateMessageStatus(Long id, String status) {
+        if (!STATUSES.contains(status)) {
+            throw new myproject.booking_tour.exception.BadRequestException("Trạng thái tin nhắn không hợp lệ.");
+        }
         // Id không tồn tại là 404, không phải 500.
         ContactMessage message = contactMessageRepository.findById(id)
                 .orElseThrow(() -> new myproject.booking_tour.exception.ResourceNotFoundException(

@@ -32,6 +32,7 @@ const BookingManagement = lazy(() => import('./pages/admin/BookingManagement'));
 const VoucherManagement = lazy(() => import('./pages/admin/VoucherManagement'));
 const AccommodationManagement = lazy(() => import('./pages/admin/AccommodationManagement'));
 const UtilityManagement = lazy(() => import('./pages/admin/UtilityManagement'));
+const ContactManagement = lazy(() => import('./pages/admin/ContactManagement'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -83,6 +84,7 @@ const App: React.FC = () => {
                       <Route path="vouchers" element={<VoucherManagement />} />
                       <Route path="accommodations" element={<AccommodationManagement />} />
                       <Route path="utilities" element={<UtilityManagement />} />
+                      <Route path="contacts" element={<ContactManagement />} />
                     </Route>
                   </Route>
 

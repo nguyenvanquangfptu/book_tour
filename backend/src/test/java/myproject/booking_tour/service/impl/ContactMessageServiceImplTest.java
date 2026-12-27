@@ -185,6 +185,15 @@ class ContactMessageServiceImplTest {
     }
 
     @Test
+    void updateMessageStatus_ShouldRejectUnknownStatus() {
+        for (String status : new String[]{"DA_XONG", "resolved", ""}) {
+            assertThrows(myproject.booking_tour.exception.BadRequestException.class,
+                    () -> contactMessageService.updateMessageStatus(1L, status));
+        }
+        verify(contactMessageRepository, never()).save(any());
+    }
+
+    @Test
     void updateMessageStatus_ShouldThrowException_WhenNotFound() {
         when(contactMessageRepository.findById(1L)).thenReturn(Optional.empty());
 
