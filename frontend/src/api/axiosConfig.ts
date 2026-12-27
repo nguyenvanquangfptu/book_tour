@@ -68,14 +68,20 @@ const refreshAccessToken = (): Promise<string> => {
         // làm mới đầu tiên (15 phút) và một lần tải lại trang, user.id thành
         // undefined — nút sửa đánh giá của chính mình biến mất, trừ khi so theo
         // username.
-        localStorage.setItem('user', JSON.stringify({
+        const user = {
           id: payload.userId,
           username: payload.username,
           role: payload.role,
           fullName: payload.fullName,
           email: payload.email,
           avatarUrl: payload.avatar,
-        }));
+        };
+        localStorage.setItem('user', JSON.stringify(user));
+        // Chỉ ghi localStorage thì tên và ảnh trên màn hình vẫn là bản cũ tới khi
+        // tải lại trang. Import động vì useAuthStore import ngược lại file này.
+        void import('../store/useAuthStore').then(({ useAuthStore }) => {
+          useAuthStore.getState().updateUser({ ...user, avatar: user.avatarUrl });
+        });
         return token;
       })
       .finally(() => {
