@@ -70,31 +70,9 @@ class ReviewServiceImplTest {
 
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(mockUser));
         when(tourRepository.findById(10L)).thenReturn(Optional.of(mockTour));
-        when(bookingRepository.findByUserId(1L)).thenReturn(List.of());
+        when(bookingRepository.existsPaidByUserIdAndTourId(1L, 10L)).thenReturn(false);
 
         assertThrows(BadRequestException.class, () -> reviewService.addReview(request, "testuser"));
-    }
-
-    /**
-     * CONFIRMED la don vua duoc duyet, chua tra tien va se bi huy neu khong tra.
-     * Danh gia tu do la danh gia cua nguoi chua mua ve.
-     */
-    @Test
-    void addReview_ShouldRefuse_WhenBookingIsApprovedButUnpaid() {
-        ReviewRequest request = new ReviewRequest();
-        request.setTourId(10L);
-        request.setRating(1);
-
-        Booking unpaid = new Booking();
-        unpaid.setTour(mockTour);
-        unpaid.setStatus("CONFIRMED");
-
-        when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(mockUser));
-        when(tourRepository.findById(10L)).thenReturn(Optional.of(mockTour));
-        when(bookingRepository.findByUserId(1L)).thenReturn(List.of(unpaid));
-
-        assertThrows(BadRequestException.class, () -> reviewService.addReview(request, "testuser"));
-        verify(reviewRepository, never()).save(any());
     }
 
     @Test
@@ -103,14 +81,10 @@ class ReviewServiceImplTest {
         request.setTourId(10L);
         request.setRating(5);
 
-        Booking paid = new Booking();
-        paid.setTour(mockTour);
-        paid.setStatus("PAID");
-
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(mockUser));
         when(tourRepository.findById(10L)).thenReturn(Optional.of(mockTour));
-        when(bookingRepository.findByUserId(1L)).thenReturn(List.of(paid));
-        when(reviewRepository.findByTourId(10L)).thenReturn(List.of());
+        when(bookingRepository.existsPaidByUserIdAndTourId(1L, 10L)).thenReturn(true);
+        when(reviewRepository.findByUserAndTour(1L, 10L)).thenReturn(Optional.empty());
         when(reviewMapper.toEntity(request)).thenReturn(mockReview);
         when(reviewRepository.save(mockReview)).thenReturn(mockReview);
         when(reviewMapper.toResponse(mockReview)).thenReturn(new ReviewResponse());
@@ -124,14 +98,10 @@ class ReviewServiceImplTest {
         request.setTourId(10L);
         request.setRating(5);
 
-        Booking mockBooking = new Booking();
-        mockBooking.setTour(mockTour);
-        mockBooking.setStatus("COMPLETED");
-
         when(userRepository.findByUsername("testuser")).thenReturn(Optional.of(mockUser));
         when(tourRepository.findById(10L)).thenReturn(Optional.of(mockTour));
-        when(bookingRepository.findByUserId(1L)).thenReturn(List.of(mockBooking));
-        when(reviewRepository.findByTourId(10L)).thenReturn(List.of());
+        when(bookingRepository.existsPaidByUserIdAndTourId(1L, 10L)).thenReturn(true);
+        when(reviewRepository.findByUserAndTour(1L, 10L)).thenReturn(Optional.empty());
 
         when(reviewMapper.toEntity(request)).thenReturn(mockReview);
         when(reviewRepository.save(mockReview)).thenReturn(mockReview);

@@ -12,7 +12,6 @@ import myproject.booking_tour.repository.ReviewRepository;
 import myproject.booking_tour.repository.TourRepository;
 import myproject.booking_tour.repository.UserRepository;
 import myproject.booking_tour.service.ReviewService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,7 +19,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -47,17 +45,14 @@ public class ReviewServiceImpl implements ReviewService {
         // BookingScheduler huy don sau 24 gio: danh gia van nam lai tren trang
         // tour va van keo diem trung binh, tu mot nguoi chua bao gio mua ve.
         // Trang lich su dat tour cung chi hien nut danh gia cho don PAID.
-        boolean hasBooked = bookingRepository.findByUserId(user.getId()).stream()
-                .anyMatch(b -> b.getTour() != null && b.getTour().getId().equals(tour.getId()) &&
-                        ("COMPLETED".equals(b.getStatus()) || "PAID".equals(b.getStatus())));
+        boolean hasBooked = bookingRepository.existsPaidByUserIdAndTourId(user.getId(), tour.getId());
 
         if (!hasBooked) {
             throw new BadRequestException("Bạn phải đặt và hoàn thành tour này mới có thể đánh giá!");
         }
 
         // Check if user already reviewed this tour
-        boolean alreadyReviewed = reviewRepository.findByTourId(tour.getId()).stream()
-                .anyMatch(r -> r.getUser().getId().equals(user.getId()));
+        boolean alreadyReviewed = reviewRepository.findByUserAndTour(user.getId(), tour.getId()).isPresent();
         
         if (alreadyReviewed) {
             throw new BadRequestException("Bạn đã đánh giá tour này rồi!");
