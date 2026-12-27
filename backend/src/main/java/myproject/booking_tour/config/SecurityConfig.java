@@ -28,6 +28,7 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthFilter;
     private final CustomUserDetailsService userDetailsService;
     private final myproject.booking_tour.security.RestAuthenticationEntryPoint authenticationEntryPoint;
+    private final myproject.booking_tour.security.RestAccessDeniedHandler accessDeniedHandler;
 
     @Value("${frontend.url}")
     private String frontendUrl;
@@ -119,7 +120,10 @@ public class SecurityConfig {
             )
             // 401 cho "chua dang nhap" thay vi 403 mac dinh. Frontend dua vao
             // dung ma nay de biet luc nao can goi /api/auth/refresh.
-            .exceptionHandling(ex -> ex.authenticationEntryPoint(authenticationEntryPoint))
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint(authenticationEntryPoint)
+                .accessDeniedHandler(accessDeniedHandler)
+            )
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )

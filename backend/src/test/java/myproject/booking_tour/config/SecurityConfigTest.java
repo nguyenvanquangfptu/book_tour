@@ -124,7 +124,11 @@ class SecurityConfigTest {
     void onlyAdmins_ShouldManageDepartures() throws Exception {
         var url = "/api/admin/tours/999999/departures";
         mockMvc.perform(get(url)).andExpect(status().isUnauthorized());
-        mockMvc.perform(get(url).header("Authorization", bearer(CUSTOMER_USERNAME))).andExpect(status().isForbidden());
+        // Phai la JSON do chinh minh ghi: sendError(403) mac dinh qua Tomcat that thanh 401.
+        mockMvc.perform(get(url).header("Authorization", bearer(CUSTOMER_USERNAME)))
+                .andExpect(status().isForbidden())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .jsonPath("$.message").value("Bạn không có quyền thực hiện thao tác này."));
         for (var method : List.of(org.springframework.http.HttpMethod.POST, org.springframework.http.HttpMethod.PUT,
                 org.springframework.http.HttpMethod.DELETE)) {
             mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request(method, url + "/1")
