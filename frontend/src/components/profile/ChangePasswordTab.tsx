@@ -43,43 +43,30 @@ const ChangePasswordTab: React.FC<ChangePasswordTabProps> = ({ setMessage }) => 
   const isPasswordMismatch = passwords.confirmPassword.length > 0 && passwords.newPassword !== passwords.confirmPassword;
   const isFormInvalid = isPasswordShort || isPasswordMismatch;
 
+  const fields = [
+    { key: 'oldPassword', label: t('profile.password.currentPass'), show: showOldPass, toggle: () => setShowOldPass(!showOldPass), error: '' },
+    { key: 'newPassword', label: t('profile.password.newPass'), show: showNewPass, toggle: () => setShowNewPass(!showNewPass), error: isPasswordShort ? 'Mật khẩu phải có ít nhất 8 ký tự.' : '' },
+    { key: 'confirmPassword', label: t('profile.password.confirmPass'), show: showConfirmPass, toggle: () => setShowConfirmPass(!showConfirmPass), error: isPasswordMismatch ? t('profile.password.notMatch') : '' },
+  ] as const;
+
   return (
     <div>
-      <h2 style={{ marginBottom: '5px', color: '#0f172a' }}>{t('profile.password.title')}</h2>
-      <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '20px' }}>
-        Mật khẩu mới nên có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và số.
-      </p>
-      <form onSubmit={handlePasswordSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px', maxWidth: '400px' }} autoComplete="off">
-        <div className="input-group">
-          <label className="input-label">{t('profile.password.currentPass')}</label>
-          <div style={{ position: 'relative' }}>
-            <input type={showOldPass ? "text" : "password"} className="input-field" value={passwords.oldPassword} onChange={e => setPasswords({...passwords, oldPassword: e.target.value})} autoComplete="new-password" required style={{ paddingRight: '40px', width: '100%' }} />
-            <button type="button" onClick={() => setShowOldPass(!showOldPass)} style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}>
-              {showOldPass ? <FaEyeSlash /> : <FaEye />}
-            </button>
+      <h2 className="panel-title">{t('profile.password.title')}</h2>
+      <p className="profile-hint">Mật khẩu mới nên có ít nhất 8 ký tự, gồm chữ hoa, chữ thường và số.</p>
+      <form onSubmit={handlePasswordSubmit} className="profile-form" autoComplete="off">
+        {fields.map(field => (
+          <div key={field.key} className="input-group">
+            <label className="input-label">{field.label}</label>
+            <div className="password-field">
+              <input type={field.show ? 'text' : 'password'} className="input-field" value={passwords[field.key]} onChange={e => setPasswords({ ...passwords, [field.key]: e.target.value })} autoComplete="new-password" required />
+              <button type="button" onClick={field.toggle} aria-label={field.label}>
+                {field.show ? <FaEyeSlash /> : <FaEye />}
+              </button>
+            </div>
+            {field.error && <span className="field-error">{field.error}</span>}
           </div>
-        </div>
-        <div className="input-group">
-          <label className="input-label">{t('profile.password.newPass')}</label>
-          <div style={{ position: 'relative' }}>
-            <input type={showNewPass ? "text" : "password"} className="input-field" value={passwords.newPassword} onChange={e => setPasswords({...passwords, newPassword: e.target.value})} autoComplete="new-password" required style={{ paddingRight: '40px', width: '100%' }} />
-            <button type="button" onClick={() => setShowNewPass(!showNewPass)} style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}>
-              {showNewPass ? <FaEyeSlash /> : <FaEye />}
-            </button>
-          </div>
-          {isPasswordShort && <span style={{color: '#e74c3c', fontSize: '13px', marginTop: '4px', display: 'block', fontWeight: '500'}}>Mật khẩu phải có ít nhất 8 ký tự.</span>}
-        </div>
-        <div className="input-group">
-          <label className="input-label">{t('profile.password.confirmPass')}</label>
-          <div style={{ position: 'relative' }}>
-            <input type={showConfirmPass ? "text" : "password"} className="input-field" value={passwords.confirmPassword} onChange={e => setPasswords({...passwords, confirmPassword: e.target.value})} autoComplete="new-password" required style={{ paddingRight: '40px', width: '100%' }} />
-            <button type="button" onClick={() => setShowConfirmPass(!showConfirmPass)} style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer' }}>
-              {showConfirmPass ? <FaEyeSlash /> : <FaEye />}
-            </button>
-          </div>
-          {isPasswordMismatch && <span style={{color: '#e74c3c', fontSize: '13px', marginTop: '4px', display: 'block', fontWeight: '500'}}>{t('profile.password.notMatch')}</span>}
-        </div>
-        <button type="submit" className="btn btn-primary" disabled={changePasswordMutation.isPending || isFormInvalid} style={{ alignSelf: 'flex-start', marginTop: '10px' }}>
+        ))}
+        <button type="submit" className="btn btn-primary" disabled={changePasswordMutation.isPending || isFormInvalid}>
           {changePasswordMutation.isPending ? t('profile.password.updatingBtn') : t('profile.password.updateBtn')}
         </button>
       </form>

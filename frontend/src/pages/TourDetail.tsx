@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { FaMapMarkerAlt, FaStar, FaRegClock, FaCheckCircle, FaTimesCircle, FaUserFriends, FaShoppingCart, FaHeart, FaFire } from 'react-icons/fa';
+import { FaMapMarkerAlt, FaStar, FaRegClock, FaCheckCircle, FaTimesCircle, FaShoppingCart, FaHeart, FaRoute } from 'react-icons/fa';
 import Swal from 'sweetalert2';
 import { useQuery } from '@tanstack/react-query';
 import { TourService } from '../services/TourService';
@@ -12,6 +12,8 @@ import api from '../api/axiosConfig';
 import { formatPrice } from '../utils/formatPrice';
 import { useTranslation } from 'react-i18next';
 import '../styles/tourDetail.css';
+
+const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1000&q=80';
 
 const TourDetail: React.FC = () => {
   const { t } = useTranslation();
@@ -85,7 +87,7 @@ const TourDetail: React.FC = () => {
         showCancelButton: true,
         confirmButtonText: 'Đăng nhập',
         cancelButtonText: 'Hủy',
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       }).then((result) => {
         if (result.isConfirmed) {
           navigate('/login', { state: { from: `/tours/${slug}` } });
@@ -98,7 +100,7 @@ const TourDetail: React.FC = () => {
         icon: 'warning',
         title: 'Số lượng không hợp lệ',
         text: 'Vui lòng chọn số lượng khách ít nhất là 1.',
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       });
       return;
     }
@@ -107,7 +109,7 @@ const TourDetail: React.FC = () => {
         icon: 'warning',
         title: 'Tour Đã Hết Chỗ',
         text: 'Rất tiếc, tour này hiện tại đã hết chỗ. Vui lòng chọn ngày khởi hành khác hoặc tham khảo các tour tương tự.',
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       });
       return;
     }
@@ -116,7 +118,7 @@ const TourDetail: React.FC = () => {
         icon: 'warning',
         title: t('tourDetail.noDateAlert'),
         text: t('tourDetail.noDateText'),
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       });
       return;
     }
@@ -131,7 +133,7 @@ const TourDetail: React.FC = () => {
         icon: 'warning',
         title: t('tourDetail.invalidDateTitle'),
         text: t('tourDetail.invalidDateText'),
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       });
       return;
     }
@@ -155,7 +157,7 @@ const TourDetail: React.FC = () => {
         showCancelButton: true,
         confirmButtonText: 'Đăng nhập',
         cancelButtonText: 'Hủy',
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       }).then((result) => {
         if (result.isConfirmed) {
           navigate('/login', { state: { from: `/tours/${slug}` } });
@@ -168,7 +170,7 @@ const TourDetail: React.FC = () => {
         icon: 'warning',
         title: 'Số lượng không hợp lệ',
         text: 'Vui lòng chọn số lượng khách ít nhất là 1.',
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       });
       return;
     }
@@ -177,7 +179,7 @@ const TourDetail: React.FC = () => {
         icon: 'warning',
         title: 'Tour Đã Hết Chỗ',
         text: 'Rất tiếc, tour này hiện tại đã hết chỗ. Vui lòng chọn ngày khởi hành khác hoặc tham khảo các tour tương tự.',
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       });
       return;
     }
@@ -186,7 +188,7 @@ const TourDetail: React.FC = () => {
         icon: 'warning',
         title: t('tourDetail.noDateCartTitle'),
         text: t('tourDetail.noDateCartText'),
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       });
       return;
     }
@@ -201,7 +203,7 @@ const TourDetail: React.FC = () => {
         icon: 'warning',
         title: t('tourDetail.invalidDateTitle'),
         text: t('tourDetail.invalidDateText'),
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       });
       return;
     }
@@ -214,7 +216,7 @@ const TourDetail: React.FC = () => {
         icon: 'warning',
         title: 'Vượt quá số lượng',
         text: `Bạn đã có ${existingItem ? existingItem.guests : 0} vé trong giỏ hàng. Số chỗ trống còn lại cho ngày này chỉ là ${slotsLeft}.`,
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       });
       return;
     }
@@ -224,7 +226,7 @@ const TourDetail: React.FC = () => {
         tourId: tour.id,
         tourTitle: tour.title,
         price: tour.price,
-        imageUrl: tour.imageUrl || 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1000&q=80',
+        imageUrl: tour.imageUrl || FALLBACK_IMAGE,
         guests: guests,
         startDate: startDate
       });
@@ -236,7 +238,7 @@ const TourDetail: React.FC = () => {
         icon: 'success',
         title: t('tourDetail.successTitle'),
         html: t('tourDetail.addCartSuccess', { count: newCount }),
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       });
     } catch (error) {
       Swal.fire({
@@ -249,14 +251,14 @@ const TourDetail: React.FC = () => {
   };
 
   if (tourLoading) {
-    return <div className="loading-spinner container" style={{minHeight: '60vh', paddingTop: '100px'}}>{t('tourDetail.loading')}</div>;
+    return <div className="container page">{t('tourDetail.loading')}</div>;
   }
 
   if (!tour) {
-    return <div className="container" style={{paddingTop: '100px'}}>{t('tourDetail.notFound')}</div>;
+    return <div className="container page empty-state">{t('tourDetail.notFound')}</div>;
   }
 
-  const images = tour.images ? [...tour.images] : [];
+  const images: string[] = tour.images ? [...tour.images] : [];
   if (tour.imageUrl && !images.includes(tour.imageUrl)) {
     images.unshift(tour.imageUrl);
   }
@@ -267,8 +269,8 @@ const TourDetail: React.FC = () => {
     : (tour.rating || 0).toFixed(1);
   const reviewCount = reviews.length > 0 ? reviews.length : (tour.reviewCount || 0);
 
-  const scrollToReviews = () => {
-    document.getElementById('reviews-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const scrollToSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const slotsLeft = startDate 
@@ -276,367 +278,322 @@ const TourDetail: React.FC = () => {
     : (tour.availableSlots || 0);
 
   const isSoldOut = tour.status === 'SOLD_OUT' || slotsLeft <= 0;
+  // Chỉ giục khách khi chỗ thực sự sắp hết.
+  const isAlmostFull = !isSoldOut && slotsLeft <= 5;
 
+  const slotsMessage = isSoldOut
+    ? t(startDate ? 'tourDetail.soldOutBadge' : 'tourDetail.soldOutGeneral')
+    : isAlmostFull
+      ? t(startDate ? 'tourDetail.sellingFast' : 'tourDetail.slotsLeftGeneral', { slots: slotsLeft })
+      : t(startDate ? 'tourDetail.slotsForDate' : 'tourDetail.slotsGeneral', { slots: slotsLeft });
+
+  const saved = isInWishlist(tour.id);
+
+  const handleToggleWishlist = () => {
+    if (!currentUser) {
+      Swal.fire({
+        icon: 'info',
+        title: 'Yêu cầu đăng nhập',
+        text: 'Vui lòng đăng nhập để lưu tour vào danh sách yêu thích.',
+        showCancelButton: true,
+        confirmButtonText: 'Đăng nhập',
+        cancelButtonText: 'Hủy',
+        confirmButtonColor: 'var(--primary)'
+      }).then((result) => {
+        if (result.isConfirmed) navigate('/login', { state: { from: `/tours/${slug}` } });
+      });
+      return;
+    }
+    toggleWishlist({
+      id: tour.id,
+      title: tour.title,
+      price: tour.price,
+      imageUrl: tour.imageUrl || (tour.images && tour.images[0]) || FALLBACK_IMAGE,
+      destination: tour.destination,
+      duration: tour.duration
+    });
+  };
+
+  const openGallery = (index: number) => {
+    setCurrentImageIndex(index);
+    setShowGallery(true);
+  };
+
+  const stepGallery = (step: number) => {
+    setCurrentImageIndex(prev => (prev + step + images.length) % images.length);
+  };
+
+  const utilities = (tour.utilities || []).filter((u: any) => u.isActive !== false);
+  const included: string[] = [...utilities.map((u: any) => u.name), ...(tour.highlights || [])];
+  const excluded = ['vat', 'personalExpenses', 'tips', 'singleSupplement'];
 
   return (
-    <div className="tour-detail-page">
-      {/* Detail Header (Title & Meta) */}
-      <div className="detail-header">
-        <h1 className="detail-title">{tour.title}</h1>
-        <div className="meta-badges">
-          <div className="detail-rating">
-            <FaStar className="star-icon" style={{color: '#f59e0b'}} />
-            <span>{avgRating}</span>
-            <span className="review-count" onClick={scrollToReviews}>({reviewCount} {t('tourDetail.reviews')})</span>
+    <div className="tour-detail">
+      <div className="container">
+        <header className="tour-detail__header">
+          <div>
+            <h1>{tour.title}</h1>
+            <ul className="tour-detail__meta">
+              <li>
+                {reviewCount > 0 ? (
+                  <>
+                    <FaStar className="star-on" aria-hidden="true" /> <strong>{avgRating}</strong>
+                    <button type="button" className="tour-detail__link" onClick={() => scrollToSection('reviews-section')}>
+                      ({reviewCount} {t('tourDetail.reviews')})
+                    </button>
+                  </>
+                ) : t('tourCard.noReviews')}
+              </li>
+              <li><FaMapMarkerAlt aria-hidden="true" /> {tour.destination}</li>
+              <li><FaRegClock aria-hidden="true" /> {tour.duration}</li>
+              {tour.transport && <li><FaRoute aria-hidden="true" /> {tour.transport}</li>}
+            </ul>
           </div>
-          <span>•</span>
-          <span className="badge"><FaMapMarkerAlt /> {tour.destination}</span>
-          <span>•</span>
-          <span className="badge"><FaRegClock /> {tour.duration}</span>
-        </div>
-      </div>
+          <button type="button" className={`btn btn-secondary tour-detail__save ${saved ? 'is-saved' : ''}`} aria-pressed={saved} onClick={handleToggleWishlist}>
+            <FaHeart aria-hidden="true" /> {saved ? t('tourDetail.saved') : t('tourDetail.saveTour')}
+          </button>
+        </header>
 
-      {/* Masonry Photo Grid */}
-      <div className="photo-grid-container">
-        <div className="photo-grid">
-          <div className="photo-grid-left">
-            {images[0] ? <img src={images[0]} alt="Main Tour" className="photo-main" /> : <div className="photo-main" style={{background: '#e2e8f0', width: '100%', height: '100%', borderRadius: '16px'}}></div>}
+        {images.length > 0 && (
+          <div className={`tour-gallery tour-gallery--${Math.min(images.length, 5)}`}>
+            {images.slice(0, 5).map((src, index) => (
+              <button key={`${src}-${index}`} type="button" className="tour-gallery__item" onClick={() => openGallery(index)}>
+                <img src={src} alt={`${tour.title} ${index + 1}`} />
+              </button>
+            ))}
+            {images.length > 1 && (
+              <button type="button" className="btn btn-secondary tour-gallery__all" onClick={() => openGallery(0)}>
+                {t('tourDetail.viewAllPhotos')} ({images.length})
+              </button>
+            )}
           </div>
-          <div className="photo-grid-right">
-            {images[1] ? <img src={images[1]} alt="Tour 2" className="photo-small" /> : <div className="photo-small" style={{background: '#f1f5f9', borderRadius: '16px'}}></div>}
-            {images[2] ? <img src={images[2]} alt="Tour 3" className="photo-small" /> : <div className="photo-small" style={{background: '#f1f5f9', borderRadius: '16px'}}></div>}
-            {images[3] ? <img src={images[3]} alt="Tour 4" className="photo-small" /> : <div className="photo-small" style={{background: '#f1f5f9', borderRadius: '16px'}}></div>}
-            {images[4] ? <img src={images[4]} alt="Tour 5" className="photo-small" /> : <div className="photo-small" style={{background: '#f1f5f9', borderRadius: '16px'}}></div>}
-          </div>
-        </div>
-        <button className="view-all-btn" onClick={() => { setShowGallery(true); setCurrentImageIndex(0); }}>
-          {t('tourDetail.viewAllPhotos')}
-        </button>
-      </div>
+        )}
 
-      {/* Gallery Modal */}
-      {showGallery && (
-        <div className="gallery-modal" style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0,0,0,0.95)', zIndex: 9999, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-          <button onClick={() => setShowGallery(false)} style={{ position: 'absolute', top: '30px', right: '40px', background: 'none', border: 'none', color: 'white', fontSize: '2.5rem', cursor: 'pointer', opacity: 0.8, transition: 'opacity 0.2s' }} onMouseEnter={e => e.currentTarget.style.opacity='1'} onMouseLeave={e => e.currentTarget.style.opacity='0.8'}><FaTimesCircle /></button>
-          
-          <img src={images[currentImageIndex]} alt={`Gallery ${currentImageIndex + 1}`} style={{ maxWidth: '90%', maxHeight: '80vh', objectFit: 'contain', borderRadius: '8px', boxShadow: '0 10px 25px rgba(0,0,0,0.5)' }} />
-          
-          <div style={{ position: 'absolute', top: '50%', width: '100%', display: 'flex', justifyContent: 'space-between', padding: '0 5%', transform: 'translateY(-50%)' }}>
-            <button onClick={() => setCurrentImageIndex(prev => prev > 0 ? prev - 1 : images.length - 1)} style={{ background: 'rgba(255,255,255,0.15)', border: 'none', color: 'white', fontSize: '2rem', width: '60px', height: '60px', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(5px)', transition: 'background 0.3s' }} onMouseEnter={e => e.currentTarget.style.background='rgba(255,255,255,0.3)'} onMouseLeave={e => e.currentTarget.style.background='rgba(255,255,255,0.15)'}>&#8249;</button>
-            <button onClick={() => setCurrentImageIndex(prev => prev < images.length - 1 ? prev + 1 : 0)} style={{ background: 'rgba(255,255,255,0.15)', border: 'none', color: 'white', fontSize: '2rem', width: '60px', height: '60px', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(5px)', transition: 'background 0.3s' }} onMouseEnter={e => e.currentTarget.style.background='rgba(255,255,255,0.3)'} onMouseLeave={e => e.currentTarget.style.background='rgba(255,255,255,0.15)'}>&#8250;</button>
-          </div>
-          <div style={{ color: 'white', marginTop: '20px', fontSize: '1.2rem', letterSpacing: '2px', fontWeight: '500' }}>
-            {currentImageIndex + 1} / {images.length}
-          </div>
-        </div>
-      )}
+        <div className="tour-detail__layout">
+          <div className="tour-detail__main">
+            {tour.description && (
+              <section className="panel">
+                <h2 className="panel-title">{t('tourDetail.overview')}</h2>
+                <p className="tour-detail__desc">{tour.description}</p>
+              </section>
+            )}
 
-      {/* Main Container */}
-      <div className="container detail-container">
-        <div className="detail-main">
-          
-          {/* Overview Section */}
-          <section className="detail-section">
-            <h2 className="section-heading">{t('tourDetail.overview')}</h2>
-            <p className="detail-desc">{tour.description}</p>
-          </section>
-
-          {/* Inclusions & Exclusions */}
-          <section className="detail-section">
-            <h2 className="section-heading">{t('tourDetail.whatsIncluded')}</h2>
-            <div className="inclusions-grid">
-              <div className="inclusion-list">
-                <h3 style={{marginBottom: '16px'}}>✅ {t('tourDetail.included')}</h3>
-                {tour.utilities && tour.utilities.filter((u: any) => u.isActive !== false).map((u: any, idx: number) => (
-                  <div key={`u-${idx}`} className="inclusion-item yes"><FaCheckCircle /> {u.name}</div>
-                ))}
-                {tour.highlights && tour.highlights.map((h: string, idx: number) => (
-                  <div key={`h-${idx}`} className="inclusion-item yes"><FaCheckCircle /> {h}</div>
-                ))}
-                {(!tour.utilities || tour.utilities.length === 0) && (!tour.highlights || tour.highlights.length === 0) && (
-                  <div className="inclusion-item yes" style={{color: '#64748b'}}>{t('tourDetail.updating')}</div>
-                )}
-              </div>
-              <div className="exclusion-list">
-                <h3 style={{marginBottom: '16px'}}>❌ {t('tourDetail.excluded')}</h3>
-                <div className="inclusion-item no"><FaTimesCircle /> {t('tourDetail.vat')}</div>
-                <div className="inclusion-item no"><FaTimesCircle /> {t('tourDetail.personalExpenses')}</div>
-                <div className="inclusion-item no"><FaTimesCircle /> {t('tourDetail.tips')}</div>
-                <div className="inclusion-item no"><FaTimesCircle /> {t('tourDetail.singleSupplement')}</div>
-              </div>
-            </div>
-          </section>
-
-          {/* Timeline Itinerary */}
-          {tour.itinerary && tour.itinerary.length > 0 && (
-            <section className="detail-section">
-              <h2 className="section-heading">{t('tourDetail.itinerary')}</h2>
-              <div className="itinerary-timeline">
-                {tour.itinerary.map((item: any, idx: number) => {
-                  const dayText = String(item.day).toLowerCase().includes(t('tourDetail.day').toLowerCase()) ? item.day : `${t('tourDetail.day')} ${item.day}`;
-                  return (
-                    <div key={idx} className="timeline-item">
-                      <div className="timeline-dot"></div>
-                      <div className="timeline-content">
-                        <div className="timeline-day">{dayText}: {item.title}</div>
-                        <p className="timeline-desc">{item.description}</p>
-                      </div>
-                    </div>
-                  );
-                })}
+            <section className="panel">
+              <h2 className="panel-title">{t('tourDetail.whatsIncluded')}</h2>
+              <div className="tour-detail__inclusions">
+                <div>
+                  <h3>{t('tourDetail.included')}</h3>
+                  <ul className="tour-detail__list tour-detail__list--yes">
+                    {included.length > 0
+                      ? included.map((name, index) => <li key={`${name}-${index}`}><FaCheckCircle aria-hidden="true" /> {name}</li>)
+                      : <li>{t('tourDetail.updating')}</li>}
+                  </ul>
+                </div>
+                <div>
+                  <h3>{t('tourDetail.excluded')}</h3>
+                  <ul className="tour-detail__list tour-detail__list--no">
+                    {excluded.map(key => <li key={key}><FaTimesCircle aria-hidden="true" /> {t(`tourDetail.${key}`)}</li>)}
+                  </ul>
+                </div>
               </div>
             </section>
-          )}
 
-          {/* Reviews from DB */}
-          <section id="reviews-section" className="detail-section">
-            <h2 className="section-heading">{t('tourDetail.customerReviews')}</h2>
-            
-            {reviews.length > 0 ? (
-              <>
-                <div style={{display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '24px'}}>
-                  <FaStar style={{color: '#f59e0b', fontSize: '2rem'}} />
-                  <span style={{fontSize: '2rem', fontWeight: 700}}>
-                    {(reviews.reduce((acc: number, curr: any) => acc + curr.rating, 0) / reviews.length).toFixed(1)}
-                  </span>
-                  <span style={{color: '#64748b', fontSize: '1.1rem'}}>• {reviews.length} {t('tourDetail.reviews')}</span>
-                </div>
-                <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px'}}>
-                  {(showAllReviews ? reviews : reviews.slice(0, 4)).map((review: any) => (
-                    <div key={review.id} style={{padding: '16px', border: '1px solid #e2e8f0', borderRadius: '12px'}}>
-                      <div style={{display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px'}}>
-                        {review.avatar ? (
-                          <img src={review.avatar} alt="avatar" style={{width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover'}} />
-                        ) : (
-                          <div style={{width: '40px', height: '40px', borderRadius: '50%', background: '#cbd5e1', display: 'flex', justifyContent: 'center', alignItems: 'center', fontWeight: 'bold', color: 'white'}}>
-                            {(review.fullName || 'U').charAt(0).toUpperCase()}
-                          </div>
-                        )}
-                        <div>
-                          <h4 style={{margin: 0}}>{review.fullName || 'Khách hàng'}</h4>
-                          <span style={{fontSize: '0.8rem', color: '#64748b'}}>
-                            {new Date(review.createdAt || Date.now()).toLocaleDateString('vi-VN')}
-                          </span>
-                        </div>
-                        <div style={{marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '10px'}}>
-                          <div style={{ display: 'flex' }}>
-                            {[1, 2, 3, 4, 5].map(star => (
-                              <FaStar 
-                                key={star} 
-                                style={{ color: star <= review.rating ? '#f59e0b' : '#cbd5e1', fontSize: '1rem' }} 
-                              />
-                            ))}
-                          </div>
-                          {currentUser && currentUser.id === review.userId && (
-                            <button 
-                              onClick={() => {
-                                setEditingReviewId(review.id);
-                                setEditReviewData({ rating: review.rating, comment: review.comment });
-                              }}
-                              style={{ background: 'transparent', border: 'none', color: '#2563eb', cursor: 'pointer', fontSize: '0.9rem', textDecoration: 'underline' }}
-                            >
-                              {t('tourDetail.edit')}
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                      
-                      {editingReviewId === review.id ? (
-                        <div style={{ marginTop: '10px' }}>
-                          <div style={{ display: 'flex', gap: '5px', marginBottom: '10px' }}>
-                            {[1, 2, 3, 4, 5].map(star => (
-                              <FaStar 
-                                key={star} 
-                                onClick={() => setEditReviewData({...editReviewData, rating: star})}
-                                style={{ cursor: 'pointer', color: star <= editReviewData.rating ? '#f59e0b' : '#cbd5e1', fontSize: '1.2rem' }} 
-                              />
-                            ))}
-                          </div>
-                          <textarea 
-                            value={editReviewData.comment}
-                            onChange={(e) => setEditReviewData({...editReviewData, comment: e.target.value})}
-                            style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #cbd5e1', minHeight: '60px', marginBottom: '10px' }}
-                          />
-                          <div style={{ display: 'flex', gap: '10px' }}>
-                            <button 
-                              disabled={isSubmittingReview}
-                              onClick={async () => {
-                                try {
-                                  setIsSubmittingReview(true);
-                                  await api.put(`/reviews/${review.id}`, { tourId: tour.id, rating: editReviewData.rating, comment: editReviewData.comment });
-                                  setEditingReviewId(null);
-                                  // Can't use setReviews with React Query easily unless we update cache. Simplest is to reload page or we should use refetch.
-                                  // Wait, since I removed refetchReviews, I should just do window.location.reload() or re-fetch.
-                                  // For simplicity:
-                                  window.location.reload();
-                                  Swal.fire({ icon: 'success', title: t('tourDetail.updateSuccess'), showConfirmButton: false, timer: 1500 });
-                                } catch (e) {
-                                  Swal.fire({ icon: 'error', title: t('tourDetail.errorTitle'), text: t('tourDetail.updateError') });
-                                } finally {
-                                  setIsSubmittingReview(false);
-                                }
-                              }}
-                              style={{ background: '#2563eb', color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.85rem' }}
-                            >
-                              {isSubmittingReview ? t('tourDetail.saving') : t('tourDetail.save')}
-                            </button>
-                            <button 
-                              onClick={() => setEditingReviewId(null)}
-                              style={{ background: 'transparent', border: '1px solid #cbd5e1', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', fontSize: '0.85rem' }}
-                            >
-                              {t('tourDetail.cancel')}
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <p style={{color: '#475569', fontSize: '0.95rem'}}>{review.comment}</p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-                {reviews.length > 4 && (
-                  <div style={{ textAlign: 'center', marginTop: '20px' }}>
-                    <button 
-                      onClick={() => setShowAllReviews(!showAllReviews)}
-                      style={{ background: 'transparent', border: '1px solid #2563eb', color: '#2563eb', padding: '8px 24px', borderRadius: '24px', cursor: 'pointer', fontWeight: 'bold', transition: 'all 0.2s' }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = '#2563eb'; e.currentTarget.style.color = '#fff'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = '#2563eb'; }}
-                    >
-                      {showAllReviews ? t('tourDetail.showLess') : t('tourDetail.showAllReviews', { count: reviews.length })}
-                    </button>
-                  </div>
-                )}
-              </>
-            ) : (
-              <p style={{color: '#64748b'}}>{t('tourDetail.noReviews')}</p>
+            {tour.itinerary && tour.itinerary.length > 0 && (
+              <section className="panel">
+                <h2 className="panel-title">{t('tourDetail.itinerary')}</h2>
+                <ol className="tour-timeline">
+                  {tour.itinerary.map((item: any, idx: number) => {
+                    const dayText = String(item.day).toLowerCase().includes(t('tourDetail.day').toLowerCase()) ? item.day : `${t('tourDetail.day')} ${item.day}`;
+                    return (
+                      <li key={idx}>
+                        <strong>{dayText}: {item.title}</strong>
+                        <p>{item.description}</p>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
             )}
-          </section>
-        </div>
 
-        {/* Sticky Booking Sidebar */}
-        <div className="detail-sidebar">
-          <div className="booking-card">
-            
-            <div className="fomo-badge" style={isSoldOut ? {background: '#fee2e2', color: '#ef4444'} : {}}>
-              {startDate ? (
-                isSoldOut ? (
-                  <><FaTimesCircle /> {t('tourDetail.soldOutBadge')}</>
-                ) : (
-                  <><FaFire /> {t('tourDetail.sellingFast', { slots: slotsLeft })}</>
-                )
+            <section id="reviews-section" className="panel">
+              <h2 className="panel-title">{t('tourDetail.customerReviews')}</h2>
+
+              {reviews.length > 0 ? (
+                <>
+                  <p className="tour-reviews__score">
+                    <strong>{avgRating}</strong> <FaStar className="star-on" aria-hidden="true" />
+                    <span>{reviews.length} {t('tourDetail.reviews')}</span>
+                  </p>
+                  <div className="tour-reviews">
+                    {(showAllReviews ? reviews : reviews.slice(0, 4)).map((review: any) => (
+                      <article key={review.id} className="tour-review">
+                        <header>
+                          {review.avatar ? (
+                            <img src={review.avatar} alt="" className="tour-review__avatar" />
+                          ) : (
+                            <span className="tour-review__avatar">{(review.fullName || 'U').charAt(0).toUpperCase()}</span>
+                          )}
+                          <div>
+                            <h4>{review.fullName || 'Khách hàng'}</h4>
+                            <time>{new Date(review.createdAt || Date.now()).toLocaleDateString('vi-VN')}</time>
+                          </div>
+                          <span className="tour-review__stars" role="img" aria-label={`${review.rating}/5`}>
+                            {[1, 2, 3, 4, 5].map(star => <FaStar key={star} className={star <= review.rating ? 'star-on' : 'star-off'} />)}
+                          </span>
+                        </header>
+
+                        {editingReviewId === review.id ? (
+                          <div className="tour-review__edit">
+                            <div className="tour-review__pick">
+                              {[1, 2, 3, 4, 5].map(star => (
+                                <button key={star} type="button" aria-label={`${star}/5`} onClick={() => setEditReviewData({ ...editReviewData, rating: star })}>
+                                  <FaStar className={star <= editReviewData.rating ? 'star-on' : 'star-off'} />
+                                </button>
+                              ))}
+                            </div>
+                            <textarea
+                              className="input-field"
+                              value={editReviewData.comment}
+                              onChange={(e) => setEditReviewData({ ...editReviewData, comment: e.target.value })}
+                            />
+                            <div className="tour-review__actions">
+                              <button
+                                type="button"
+                                className="btn btn-primary"
+                                disabled={isSubmittingReview}
+                                onClick={async () => {
+                                  try {
+                                    setIsSubmittingReview(true);
+                                    await api.put(`/reviews/${review.id}`, { tourId: tour.id, rating: editReviewData.rating, comment: editReviewData.comment });
+                                    setEditingReviewId(null);
+                                    window.location.reload();
+                                    Swal.fire({ icon: 'success', title: t('tourDetail.updateSuccess'), showConfirmButton: false, timer: 1500 });
+                                  } catch {
+                                    Swal.fire({ icon: 'error', title: t('tourDetail.errorTitle'), text: t('tourDetail.updateError') });
+                                  } finally {
+                                    setIsSubmittingReview(false);
+                                  }
+                                }}
+                              >
+                                {isSubmittingReview ? t('tourDetail.saving') : t('tourDetail.save')}
+                              </button>
+                              <button type="button" className="btn btn-secondary" onClick={() => setEditingReviewId(null)}>
+                                {t('tourDetail.cancel')}
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <p>{review.comment}</p>
+                            {currentUser && currentUser.id === review.userId && (
+                              <button
+                                type="button"
+                                className="tour-detail__link"
+                                onClick={() => {
+                                  setEditingReviewId(review.id);
+                                  setEditReviewData({ rating: review.rating, comment: review.comment });
+                                }}
+                              >
+                                {t('tourDetail.edit')}
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                  {reviews.length > 4 && (
+                    <div className="tour-reviews__more">
+                      <button type="button" className="btn btn-outline" onClick={() => setShowAllReviews(!showAllReviews)}>
+                        {showAllReviews ? t('tourDetail.showLess') : t('tourDetail.showAllReviews', { count: reviews.length })}
+                      </button>
+                    </div>
+                  )}
+                </>
               ) : (
-                isSoldOut ? (
-                  <><FaTimesCircle /> {t('tourDetail.soldOutGeneral')}</>
-                ) : (
-                  <><FaFire /> {t('tourDetail.slotsLeftGeneral', { slots: slotsLeft })}</>
-                )
+                <p className="tour-detail__desc">{t('tourDetail.noReviews')}</p>
               )}
-            </div>
+            </section>
+          </div>
 
-            <div style={{ position: 'absolute', top: '24px', right: '24px', cursor: 'pointer', zIndex: 10 }}>
-              <FaHeart 
-                style={{ 
-                  color: isInWishlist(tour.id) ? '#ef4444' : '#cbd5e1', 
-                  fontSize: '1.5rem', 
-                  transition: 'transform 0.2s, color 0.2s',
-                  transform: isInWishlist(tour.id) ? 'scale(1.1)' : 'scale(1)'
-                }} 
-                onClick={() => {
-                  if (!currentUser) {
-                    Swal.fire({
-                      icon: 'info',
-                      title: 'Yêu cầu đăng nhập',
-                      text: 'Vui lòng đăng nhập để lưu tour vào danh sách yêu thích.',
-                      showCancelButton: true,
-                      confirmButtonText: 'Đăng nhập',
-                      cancelButtonText: 'Hủy',
-                      confirmButtonColor: '#3b82f6'
-                    }).then((result) => {
-                      if (result.isConfirmed) navigate('/login', { state: { from: `/tours/${slug}` } });
-                    });
-                    return;
-                  }
-                  toggleWishlist({
-                    id: tour.id,
-                    title: tour.title,
-                    price: tour.price,
-                    imageUrl: tour.imageUrl || (tour.images && tour.images[0]) || 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1000&q=80',
-                    destination: tour.destination,
-                    duration: tour.duration
-                  });
-                }}
-                onMouseEnter={(e) => { if (!isInWishlist(tour.id)) e.currentTarget.style.color = '#ef4444' }} 
-                onMouseLeave={(e) => { if (!isInWishlist(tour.id)) e.currentTarget.style.color = '#cbd5e1' }} 
-              />
-            </div>
+          <aside id="booking-card" className="tour-detail__aside">
+            <div className="panel booking-card">
+              <p className="booking-card__price">
+                {formatPrice(tour.price)} <span>{t('tourDetail.perPerson')}</span>
+              </p>
+              <p className={`booking-card__slots ${isSoldOut || isAlmostFull ? 'is-urgent' : ''}`}>{slotsMessage}</p>
 
-            <div className="price-header">
-              {formatPrice(tour.price)} <span>{t('tourDetail.perPerson')}</span>
-            </div>
-            
-            <form onSubmit={handleBooking} className="booking-form">
-              <div className="form-group">
-                <label>{t('tourDetail.departureDate')}</label>
-                <input 
-                  type="date" 
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  min={new Date().toISOString().split('T')[0]}
-                  required
-                />
-              </div>
-              
-              <div className="form-group">
-                <label>{t('tourDetail.passengers')}</label>
-                <div style={{position: 'relative'}}>
-                  <FaUserFriends style={{position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b'}} />
-                  <input 
-                    type="number" 
-                    min="1" 
+              <form onSubmit={handleBooking}>
+                <div className="input-group">
+                  <label className="input-label" htmlFor="departure-date">{t('tourDetail.departureDate')}</label>
+                  <input
+                    id="departure-date"
+                    className="input-field"
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    min={new Date().toISOString().split('T')[0]}
+                    required
+                  />
+                </div>
+
+                <div className="input-group">
+                  <label className="input-label" htmlFor="guest-count">{t('tourDetail.passengers')}</label>
+                  <input
+                    id="guest-count"
+                    className="input-field"
+                    type="number"
+                    min="1"
                     max={slotsLeft > 0 ? slotsLeft : 1}
                     value={guests}
                     onChange={(e) => setGuests(parseInt(e.target.value))}
                     required
                     disabled={isSoldOut}
-                    style={{paddingLeft: '36px', width: '100%', ...(isSoldOut ? {backgroundColor: '#f1f5f9', cursor: 'not-allowed'} : {})}}
                   />
                 </div>
-              </div>
 
-              <div className="price-breakdown">
-                <div className="breakdown-row">
-                  <span>{t('tourDetail.priceFor', { guests })}</span>
-                  <span>{formatPrice(tour.price * guests)}</span>
-                </div>
-                <div className="breakdown-row">
-                  <span>{t('tourDetail.taxAndFee')}</span>
-                  <span>{t('tourDetail.free')}</span>
-                </div>
-                <div className="breakdown-row total">
-                  <span>{t('tourDetail.totalAmount')}</span>
-                  <span>{formatPrice(tour.price * guests)}</span>
-                </div>
-              </div>
-              
-              <button type="submit" className="btn-book" style={isSoldOut ? {opacity: 0.7, cursor: 'pointer', background: '#94a3b8'} : {}}>
-                {isSoldOut ? t('tourDetail.soldOutBtn') : t('tourDetail.bookNow')}
-              </button>
-              <button type="button" onClick={handleAddToCart} className="btn-cart" style={isSoldOut ? {opacity: 0.7, cursor: 'pointer', border: '1px solid #94a3b8', color: '#94a3b8'} : {}}>
-                <FaShoppingCart /> {t('tourDetail.addToCart')}
-              </button>
-            </form>
-          </div>
+                <dl className="booking-card__summary">
+                  <div><dt>{t('tourDetail.priceFor', { guests })}</dt><dd>{formatPrice(tour.price * guests)}</dd></div>
+                  <div><dt>{t('tourDetail.taxAndFee')}</dt><dd>{t('tourDetail.free')}</dd></div>
+                  <div className="is-total"><dt>{t('tourDetail.totalAmount')}</dt><dd>{formatPrice(tour.price * guests)}</dd></div>
+                </dl>
+
+                {/* Vẫn bấm được khi hết chỗ: handleBooking giải thích lý do. */}
+                <button type="submit" className={`btn btn-cta btn-block ${isSoldOut ? 'is-sold-out' : ''}`}>
+                  {isSoldOut ? t('tourDetail.soldOutBtn') : t('tourDetail.bookNow')}
+                </button>
+                <button type="button" onClick={handleAddToCart} className={`btn btn-outline btn-block ${isSoldOut ? 'is-sold-out' : ''}`}>
+                  <FaShoppingCart aria-hidden="true" /> {t('tourDetail.addToCart')}
+                </button>
+              </form>
+            </div>
+          </aside>
         </div>
+
+        {relatedTours.length > 0 && (
+          <section className="tour-detail__related">
+            <h2>{t('tourDetail.relatedTours')}</h2>
+            <div>
+              {relatedTours.map((related: any) => <TourCard key={related.id} tour={related} />)}
+            </div>
+          </section>
+        )}
       </div>
 
-      {/* Related Tours Section */}
-      {relatedTours.length > 0 && (
-        <div className="related-tours">
-          <h2 className="section-heading" style={{textAlign: 'center', marginBottom: '40px'}}>{t('tourDetail.relatedTours')}</h2>
-          <div style={{display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '30px'}}>
-            {relatedTours.map((t: any) => (
-              <TourCard key={t.id} tour={t} />
-            ))}
+      {/* Màn hình hẹp: thẻ đặt chỗ nằm tận cuối trang nên cần nút nổi. */}
+      <div className="tour-detail__bar">
+        <strong>{formatPrice(tour.price)} <span>{t('tourDetail.perPerson')}</span></strong>
+        <button type="button" className="btn btn-cta" onClick={() => scrollToSection('booking-card')}>{t('tourDetail.bookNow')}</button>
+      </div>
+
+      {showGallery && (
+        <div className="tour-lightbox" role="dialog" aria-modal="true">
+          <button type="button" className="tour-lightbox__close" aria-label={t('tourDetail.closeGallery')} onClick={() => setShowGallery(false)}><FaTimesCircle /></button>
+          <img src={images[currentImageIndex]} alt={`${tour.title} ${currentImageIndex + 1}`} />
+          <div className="tour-lightbox__nav">
+            <button type="button" aria-label={t('tourDetail.prevPhoto')} onClick={() => stepGallery(-1)}>&#8249;</button>
+            <span>{currentImageIndex + 1} / {images.length}</span>
+            <button type="button" aria-label={t('tourDetail.nextPhoto')} onClick={() => stepGallery(1)}>&#8250;</button>
           </div>
         </div>
       )}

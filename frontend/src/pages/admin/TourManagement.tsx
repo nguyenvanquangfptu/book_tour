@@ -221,7 +221,7 @@ const TourManagement: React.FC = () => {
     // multipart, nên không cần tải hết vài chục MB lên rồi mới biết là hỏng.
     const oversized = findOversizedFiles(e.target.files);
     if (oversized.length > 0) {
-      Swal.fire({ icon: 'error', title: 'Ảnh quá lớn', text: oversizedFilesMessage(oversized), confirmButtonColor: '#3b82f6' });
+      Swal.fire({ icon: 'error', title: 'Ảnh quá lớn', text: oversizedFilesMessage(oversized), confirmButtonColor: 'var(--primary)' });
       e.target.value = '';
       return;
     }
@@ -252,7 +252,7 @@ const TourManagement: React.FC = () => {
         icon: 'error',
         title: 'Lỗi',
         text: errorMessage,
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       });
     } finally {
       setUploading(false);
@@ -264,7 +264,7 @@ const TourManagement: React.FC = () => {
 
     const oversized = findOversizedFiles(e.target.files);
     if (oversized.length > 0) {
-      Swal.fire({ icon: 'error', title: 'Ảnh quá lớn', text: oversizedFilesMessage(oversized), confirmButtonColor: '#3b82f6' });
+      Swal.fire({ icon: 'error', title: 'Ảnh quá lớn', text: oversizedFilesMessage(oversized), confirmButtonColor: 'var(--primary)' });
       e.target.value = '';
       return;
     }
@@ -289,7 +289,7 @@ const TourManagement: React.FC = () => {
         icon: 'error',
         title: 'Lỗi',
         text: errorMessage,
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       });
     } finally {
       setUploadingCover(false);
@@ -309,7 +309,7 @@ const TourManagement: React.FC = () => {
       icon: 'warning',
       showCancelButton: true,
       confirmButtonColor: '#ef4444',
-      cancelButtonColor: '#94a3b8',
+      cancelButtonColor: 'var(--text-muted)',
       confirmButtonText: 'Xóa',
       cancelButtonText: 'Hủy',
       customClass: {
@@ -330,7 +330,7 @@ const TourManagement: React.FC = () => {
           icon: 'error',
           title: 'Lỗi',
           text: errorMsg,
-          confirmButtonColor: '#3b82f6'
+          confirmButtonColor: 'var(--primary)'
         });
       }
     }
@@ -343,7 +343,7 @@ const TourManagement: React.FC = () => {
       icon: 'question',
       showCancelButton: true,
       confirmButtonColor: '#16a34a',
-      cancelButtonColor: '#94a3b8',
+      cancelButtonColor: 'var(--text-muted)',
       confirmButtonText: 'Khôi phục',
       cancelButtonText: 'Hủy',
       customClass: {
@@ -364,7 +364,7 @@ const TourManagement: React.FC = () => {
           icon: 'error',
           title: 'Lỗi',
           text: errorMsg,
-          confirmButtonColor: '#3b82f6'
+          confirmButtonColor: 'var(--primary)'
         });
       }
     }
@@ -401,7 +401,7 @@ const TourManagement: React.FC = () => {
         icon: 'error',
         title: 'Lỗi',
         text: errorMsg,
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       });
     }
   };
@@ -429,164 +429,17 @@ const TourManagement: React.FC = () => {
         icon: 'error',
         title: 'Lỗi',
         text: errorMsg,
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       });
     }
   };
 
   return (
-    <div className="admin-panel" style={{ background: '#f8fafc', minHeight: '100vh', padding: '30px' }}>
-      <style>
-        {`
-          /* Admin Panel Layout Enhancements */
-          .admin-panel {
-            background: #ffffff;
-            border-radius: 20px;
-            padding: 32px;
-            box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.05), 0 0 10px rgba(0, 0, 0, 0.01);
-            border: 1px solid rgba(255, 255, 255, 0.8);
-          }
-          
-          /* Zebra Striping & Hover */
-          .tour-row {
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-            background-color: #ffffff;
-          }
-          .tour-row:nth-child(even) {
-            background-color: #fcfcfd;
-          }
-          .tour-row:hover {
-            background-color: #f8fafc;
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px -10px rgba(0,0,0,0.08);
-            position: relative;
-            z-index: 2;
-          }
-          
-          /* Thumbnail Glow */
-          .tour-thumbnail {
-            width: 110px;
-            height: 75px;
-            border-radius: 12px;
-            overflow: hidden;
-            box-shadow: 0 8px 16px -4px rgba(0,0,0,0.1), 0 0 0 1px rgba(0,0,0,0.02);
-            transition: all 0.3s ease;
-          }
-          .tour-row:hover .tour-thumbnail {
-            box-shadow: 0 12px 24px -6px rgba(59, 130, 246, 0.25), 0 0 0 1px rgba(59, 130, 246, 0.1);
-          }
-          
-          /* Minimalist Action Buttons (Appear on Hover) */
-          .actions-container {
-            opacity: 0;
-            transform: translateX(10px);
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-          }
-          .tour-row:hover .actions-container {
-            opacity: 1;
-            transform: translateX(0);
-          }
-          
-          .action-btn {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            border: none;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            transition: all 0.2s ease;
-            font-size: 1.1rem;
-          }
-          .btn-edit-modern {
-            background: #f1f5f9;
-            color: #64748b;
-          }
-          .btn-edit-modern:hover {
-            background: #eff6ff;
-            color: #3b82f6;
-            transform: scale(1.1);
-          }
-          .btn-delete-modern {
-            background: #f1f5f9;
-            color: #64748b;
-          }
-          .btn-delete-modern:hover {
-            background: #fef2f2;
-            color: #ef4444;
-            transform: scale(1.1);
-          }
-          
-          /* Add Button */
-          .btn-add-modern {
-            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
-            color: white;
-            padding: 12px 24px;
-            border-radius: 12px;
-            font-weight: 600;
-            border: none;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            transition: all 0.3s ease;
-            box-shadow: 0 10px 15px -3px rgba(30, 41, 59, 0.3);
-          }
-          .btn-add-modern:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 15px 20px -3px rgba(30, 41, 59, 0.4);
-            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-          }
-          
-          /* Modern Input */
-          .modern-input {
-            width: 100%;
-            padding: 12px 16px;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            font-size: 0.95rem;
-            transition: all 0.2s;
-            background: #f8fafc;
-            color: #1e293b;
-          }
-          .modern-input:focus {
-            outline: none;
-            border-color: #cbd5e1;
-            background: #ffffff;
-            box-shadow: 0 0 0 4px rgba(226, 232, 240, 0.5);
-          }
-          
-          /* Gradient Text */
-          .gradient-text {
-            background: linear-gradient(135deg, #0f172a 0%, #334155 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-          }
-          
-          /* Table Styles */
-          .modern-table th {
-            color: #64748b;
-            font-size: 0.8rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            font-weight: 700;
-            padding: 20px 24px;
-            border-bottom: 2px solid #f1f5f9;
-            background: #ffffff;
-          }
-          .modern-table td {
-            padding: 20px 24px;
-            vertical-align: middle;
-            border-bottom: 1px solid #f8fafc;
-          }
-        `}
-      </style>
-
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px' }}>
+    <div className="admin-panel">
+      <div className="admin-header">
         <div>
-          <h2 className="gradient-text" style={{ fontSize: '2rem', fontWeight: '800', margin: 0 }}>Quản lý Tour Du Lịch</h2>
-          <p style={{ color: '#64748b', marginTop: '8px' }}>Tạo, chỉnh sửa và quản lý danh sách các Tour trên hệ thống.</p>
+          <h2>Quản lý Tour Du Lịch</h2>
+          <p>Tạo, chỉnh sửa và quản lý danh sách các Tour trên hệ thống.</p>
         </div>
         <button className="btn-add-modern" onClick={handleAddNew}>
           <FaPlus /> Thêm Tour Mới
@@ -594,50 +447,31 @@ const TourManagement: React.FC = () => {
       </div>
 
       {loading ? (
-        <div style={{ padding: '60px', textAlign: 'center', color: '#94a3b8', fontSize: '1.2rem', fontWeight: 500 }}>
-          <div style={{ width: '40px', height: '40px', border: '3px solid #e2e8f0', borderTopColor: '#3b82f6', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 15px' }}></div>
+        <div style={{ padding: '60px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '1.2rem', fontWeight: 500 }}>
+          <div style={{ width: '40px', height: '40px', border: '3px solid var(--border-color)', borderTopColor: 'var(--primary)', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto 15px' }}></div>
           Đang tải dữ liệu...
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {/* Status Tabs */}
-          <div style={{ display: 'flex', gap: '10px', marginBottom: '10px' }}>
-            <button 
-              onClick={() => setStatusFilter('ALL')} 
-              style={{ padding: '10px 20px', borderRadius: '30px', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer', transition: 'all 0.2s', border: 'none', background: statusFilter === 'ALL' ? '#1e293b' : '#fff', color: statusFilter === 'ALL' ? '#fff' : '#64748b', boxShadow: statusFilter === 'ALL' ? '0 4px 6px rgba(30, 41, 59, 0.2)' : '0 2px 4px rgba(0,0,0,0.05)' }}
-            >
-              Tất cả ({tours.length})
-            </button>
-            <button 
-              onClick={() => setStatusFilter('ACTIVE')} 
-              style={{ padding: '10px 20px', borderRadius: '30px', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer', transition: 'all 0.2s', border: 'none', background: statusFilter === 'ACTIVE' ? '#16a34a' : '#fff', color: statusFilter === 'ACTIVE' ? '#fff' : '#64748b', boxShadow: statusFilter === 'ACTIVE' ? '0 4px 6px rgba(22, 163, 74, 0.2)' : '0 2px 4px rgba(0,0,0,0.05)' }}
-            >
-              Đang bán ({tours.filter(t => t.status === 'ACTIVE').length})
-            </button>
-            <button 
-              onClick={() => setStatusFilter('SOLD_OUT')} 
-              style={{ padding: '10px 20px', borderRadius: '30px', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer', transition: 'all 0.2s', border: 'none', background: statusFilter === 'SOLD_OUT' ? '#ef4444' : '#fff', color: statusFilter === 'SOLD_OUT' ? '#fff' : '#64748b', boxShadow: statusFilter === 'SOLD_OUT' ? '0 4px 6px rgba(239, 68, 68, 0.2)' : '0 2px 4px rgba(0,0,0,0.05)' }}
-            >
-              Hết chỗ ({tours.filter(t => t.status === 'SOLD_OUT').length})
-            </button>
-            <button 
-              onClick={() => setStatusFilter('INACTIVE')} 
-              style={{ padding: '10px 20px', borderRadius: '30px', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer', transition: 'all 0.2s', border: 'none', background: statusFilter === 'INACTIVE' ? '#64748b' : '#fff', color: statusFilter === 'INACTIVE' ? '#fff' : '#64748b', boxShadow: statusFilter === 'INACTIVE' ? '0 4px 6px rgba(100, 116, 139, 0.2)' : '0 2px 4px rgba(0,0,0,0.05)' }}
-            >
-              Bản nháp ({tours.filter(t => t.status === 'INACTIVE').length})
-            </button>
-            <button 
-              onClick={() => setStatusFilter('TRASH')} 
-              style={{ padding: '10px 20px', borderRadius: '30px', fontWeight: 600, fontSize: '0.9rem', cursor: 'pointer', transition: 'all 0.2s', border: 'none', background: statusFilter === 'TRASH' ? '#334155' : '#fff', color: statusFilter === 'TRASH' ? '#fff' : '#64748b', boxShadow: statusFilter === 'TRASH' ? '0 4px 6px rgba(51, 65, 85, 0.2)' : '0 2px 4px rgba(0,0,0,0.05)' }}
-            >
-              Thùng rác ({deletedTours.length})
-            </button>
+          <div className="admin-tabs">
+            {([
+              ['ALL', 'Tất cả', tours.length],
+              ['ACTIVE', 'Đang bán', tours.filter(t => t.status === 'ACTIVE').length],
+              ['SOLD_OUT', 'Hết chỗ', tours.filter(t => t.status === 'SOLD_OUT').length],
+              ['INACTIVE', 'Bản nháp', tours.filter(t => t.status === 'INACTIVE').length],
+              ['TRASH', 'Thùng rác', deletedTours.length],
+            ] as const).map(([value, label, count]) => (
+              <button key={value} type="button" className={statusFilter === value ? 'is-active' : ''} aria-pressed={statusFilter === value} onClick={() => setStatusFilter(value)}>
+                {label} ({count})
+              </button>
+            ))}
           </div>
 
           {/* Bộ lọc */}
-          <div style={{ display: 'flex', gap: '16px', background: '#fff', padding: '20px', borderRadius: '16px', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)' }}>
-            <div style={{ flex: 1, position: 'relative' }}>
-              <FaSearch style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+          <div className="admin-filters">
+            <div>
+              <FaSearch style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
               <input 
                 type="text" 
                 placeholder="Tìm kiếm theo tên Tour..." 
@@ -647,8 +481,8 @@ const TourManagement: React.FC = () => {
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
-            <div style={{ width: '220px', position: 'relative' }}>
-              <FaMapMarkerAlt style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', zIndex: 1 }} />
+            <div>
+              <FaMapMarkerAlt style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', zIndex: 1 }} />
               <select 
                 className="modern-input" 
                 style={{ paddingLeft: '44px', cursor: 'pointer', appearance: 'none' }}
@@ -661,8 +495,8 @@ const TourManagement: React.FC = () => {
                 ))}
               </select>
             </div>
-            <div style={{ width: '250px', position: 'relative' }}>
-              <FaFilter style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', zIndex: 1 }} />
+            <div>
+              <FaFilter style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', zIndex: 1 }} />
               <select 
                 className="modern-input" 
                 style={{ paddingLeft: '44px', cursor: 'pointer', appearance: 'none' }}
@@ -677,9 +511,9 @@ const TourManagement: React.FC = () => {
             </div>
           </div>
 
-          <div style={{ background: '#fff', borderRadius: '20px', boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01)', overflow: 'hidden', border: '1px solid rgba(226, 232, 240, 0.8)' }}>
-            <div style={{ overflowX: 'auto' }}>
-              <table className="modern-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+          <div>
+            <div className="admin-table-container">
+              <table className="modern-table">
                 <thead>
                   <tr>
                     <th>Mã</th>
@@ -694,13 +528,13 @@ const TourManagement: React.FC = () => {
                 <tbody>
                   {filteredTours.length === 0 ? (
                     <tr>
-                      <td colSpan={7} style={{ padding: '60px', textAlign: 'center', color: '#94a3b8', fontSize: '1.1rem' }}>
+                      <td colSpan={7} style={{ padding: '60px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '1.1rem' }}>
                         Không tìm thấy Tour nào phù hợp với bộ lọc.
                       </td>
                     </tr>
                   ) : filteredTours.map(tour => (
                   <tr key={tour.id} className="tour-row">
-                    <td style={{ color: '#94a3b8', fontWeight: 600, fontSize: '0.9rem' }}>#{tour.id}</td>
+                    <td style={{ color: 'var(--text-muted)', fontWeight: 600, fontSize: '0.9rem' }}>#{tour.id}</td>
                     <td>
                       <div className="tour-thumbnail">
                         <img 
@@ -717,12 +551,12 @@ const TourManagement: React.FC = () => {
                     </td>
                     <td>
                       <div style={{ maxWidth: '320px' }}>
-                        <h4 style={{ margin: '0 0 6px 0', color: '#0f172a', fontSize: '1.05rem', fontWeight: 700, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={tour.title}>
+                        <h4 style={{ margin: '0 0 6px 0', color: 'var(--text-primary)', fontSize: '1.05rem', fontWeight: 700, lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }} title={tour.title}>
                           {tour.title}
                         </h4>
                         {tour.destination && (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#64748b', fontSize: '0.85rem', fontWeight: 500 }}>
-                            <FaMapMarkerAlt style={{ color: '#94a3b8' }} /> {tour.destination}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-muted)', fontSize: '0.85rem', fontWeight: 500 }}>
+                            <FaMapMarkerAlt style={{ color: 'var(--text-muted)' }} /> {tour.destination}
                           </div>
                         )}
                       </div>
@@ -733,8 +567,8 @@ const TourManagement: React.FC = () => {
                       </div>
                     </td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: '#475569', fontWeight: 600, fontSize: '0.9rem', background: '#f8fafc', padding: '6px 14px', borderRadius: '30px', border: '1px solid #e2e8f0' }}>
-                        <FaClock style={{ color: '#94a3b8' }} />
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', fontWeight: 600, fontSize: '0.9rem', background: 'var(--surface-dim)', padding: '6px 14px', borderRadius: '30px', border: '1px solid var(--border-color)' }}>
+                        <FaClock style={{ color: 'var(--text-muted)' }} />
                         {tour.duration || 'N/A'}
                       </div>
                     </td>
@@ -752,7 +586,7 @@ const TourManagement: React.FC = () => {
                           fontSize: '0.85rem',
                           fontWeight: 700,
                           backgroundColor: tour.status === 'ACTIVE' ? 'rgba(22, 163, 74, 0.1)' : tour.status === 'SOLD_OUT' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(100, 116, 139, 0.1)',
-                          color: tour.status === 'ACTIVE' ? '#16a34a' : tour.status === 'SOLD_OUT' ? '#ef4444' : '#64748b',
+                          color: tour.status === 'ACTIVE' ? '#16a34a' : tour.status === 'SOLD_OUT' ? '#ef4444' : 'var(--text-muted)',
                           border: `1px solid ${tour.status === 'ACTIVE' ? 'rgba(22, 163, 74, 0.2)' : tour.status === 'SOLD_OUT' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(100, 116, 139, 0.2)'}`,
                           cursor: statusFilter === 'TRASH' ? 'not-allowed' : 'pointer',
                           outline: 'none',
@@ -797,27 +631,27 @@ const TourManagement: React.FC = () => {
       {showModal && (
         <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px' }}>
           <div style={{ background: '#fff', borderRadius: '20px', width: '100%', maxWidth: '600px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)' }}>
-            <div style={{ padding: '24px 30px', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, background: '#fff', zIndex: 10 }}>
-              <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#1e293b' }}>
+            <div style={{ padding: '24px 30px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'sticky', top: 0, background: '#fff', zIndex: 10 }}>
+              <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                 {editingTour ? 'Chỉnh sửa Tour' : 'Tạo Tour Mới'}
               </h3>
               <button 
                 onClick={() => setShowModal(false)}
-                style={{ background: '#f1f5f9', border: 'none', width: '32px', height: '32px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#64748b' }}
+                style={{ background: 'var(--surface-dim)', border: 'none', width: '32px', height: '32px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: 'var(--text-muted)' }}
               >
                 &times;
               </button>
             </div>
             <form onSubmit={handleSubmit} style={{ padding: '30px' }}>
               {/* Tabs Navigation */}
-              <div style={{ display: 'flex', gap: '15px', marginBottom: '25px', borderBottom: '1px solid #e2e8f0', paddingBottom: '10px' }}>
-                <button type="button" onClick={() => setActiveTab('general')} style={{ background: 'none', border: 'none', padding: '8px 12px', fontWeight: 600, cursor: 'pointer', color: activeTab === 'general' ? '#3b82f6' : '#64748b', borderBottom: activeTab === 'general' ? '2px solid #3b82f6' : '2px solid transparent', transition: 'all 0.2s' }}>
+              <div style={{ display: 'flex', gap: '15px', marginBottom: '25px', borderBottom: '1px solid var(--border-color)', paddingBottom: '10px' }}>
+                <button type="button" onClick={() => setActiveTab('general')} style={{ background: 'none', border: 'none', padding: '8px 12px', fontWeight: 600, cursor: 'pointer', color: activeTab === 'general' ? 'var(--primary)' : 'var(--text-muted)', borderBottom: activeTab === 'general' ? '2px solid var(--primary)' : '2px solid transparent', transition: 'all 0.2s' }}>
                   Thông tin chung
                 </button>
-                <button type="button" onClick={() => setActiveTab('images')} style={{ background: 'none', border: 'none', padding: '8px 12px', fontWeight: 600, cursor: 'pointer', color: activeTab === 'images' ? '#3b82f6' : '#64748b', borderBottom: activeTab === 'images' ? '2px solid #3b82f6' : '2px solid transparent', transition: 'all 0.2s' }}>
+                <button type="button" onClick={() => setActiveTab('images')} style={{ background: 'none', border: 'none', padding: '8px 12px', fontWeight: 600, cursor: 'pointer', color: activeTab === 'images' ? 'var(--primary)' : 'var(--text-muted)', borderBottom: activeTab === 'images' ? '2px solid var(--primary)' : '2px solid transparent', transition: 'all 0.2s' }}>
                   Hình ảnh
                 </button>
-                <button type="button" onClick={() => setActiveTab('details')} style={{ background: 'none', border: 'none', padding: '8px 12px', fontWeight: 600, cursor: 'pointer', color: activeTab === 'details' ? '#3b82f6' : '#64748b', borderBottom: activeTab === 'details' ? '2px solid #3b82f6' : '2px solid transparent', transition: 'all 0.2s' }}>
+                <button type="button" onClick={() => setActiveTab('details')} style={{ background: 'none', border: 'none', padding: '8px 12px', fontWeight: 600, cursor: 'pointer', color: activeTab === 'details' ? 'var(--primary)' : 'var(--text-muted)', borderBottom: activeTab === 'details' ? '2px solid var(--primary)' : '2px solid transparent', transition: 'all 0.2s' }}>
                   Lịch trình & Tiện ích
                 </button>
               </div>
@@ -826,29 +660,29 @@ const TourManagement: React.FC = () => {
               {activeTab === 'general' && (
                 <>
               <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>Tên Tour <span style={{color: '#ef4444'}}>*</span></label>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Tên Tour <span style={{color: '#ef4444'}}>*</span></label>
                 <input type="text" name="title" className="modern-input" placeholder="VD: Tour Đà Nẵng - Hội An" value={formData.title} onChange={handleInputChange} required />
               </div>
               
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '20px', marginBottom: '20px' }}>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>Giá (VNĐ) <span style={{color: '#ef4444'}}>*</span></label>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Giá (VNĐ) <span style={{color: '#ef4444'}}>*</span></label>
                   <input type="number" name="price" className="modern-input" value={formData.price} onChange={handleInputChange} required />
                 </div>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>Thời gian</label>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Thời gian</label>
                   <input type="text" name="duration" className="modern-input" placeholder="VD: 3 Ngày 2 Đêm" value={formData.duration} onChange={handleInputChange} />
                 </div>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>Số lượng tối đa</label>
+                  <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Số lượng tối đa</label>
                   <input type="number" name="maxPeople" className="modern-input" min="1" value={formData.maxPeople} onChange={handleInputChange} />
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
                 <div>
-                  <label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: '#475569', fontSize: '0.9rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px' }}>Nơi lưu trú <span style={{color: '#ef4444'}}>*</span></label>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '150px', overflowY: 'auto', padding: '10px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                  <label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '8px' }}>Nơi lưu trú <span style={{color: '#ef4444'}}>*</span></label>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '150px', overflowY: 'auto', padding: '10px', background: 'var(--surface-dim)', borderRadius: '8px', border: '1px solid var(--border-color)' }}>
                     {accommodations.map(acc => (
                       <label key={acc.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
                         <input 
@@ -857,18 +691,18 @@ const TourManagement: React.FC = () => {
                           onChange={() => handleAccommodationToggle(acc.id)}
                           style={{ width: '16px', height: '16px', cursor: 'pointer' }}
                         />
-                        <span style={{ fontSize: '0.9rem', color: '#334155' }}>{acc.name} - <span style={{ color: '#64748b' }}>{acc.address}</span></span>
+                        <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>{acc.name} - <span style={{ color: 'var(--text-muted)' }}>{acc.address}</span></span>
                       </label>
                     ))}
                   </div>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   <div>
-                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>Điểm đến</label>
+                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Điểm đến</label>
                     <input type="text" name="destination" className="modern-input" placeholder="VD: Đà Nẵng" value={formData.destination} onChange={handleInputChange} />
                   </div>
                   <div>
-                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>Loại tour</label>
+                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Loại tour</label>
                     <select name="tourType" className="modern-input" value={formData.tourType} onChange={handleInputChange}>
                       <option value="">-- Chưa phân loại --</option>
                       {TOUR_TYPES.map(type => (
@@ -877,7 +711,7 @@ const TourManagement: React.FC = () => {
                     </select>
                   </div>
                   <div>
-                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>Phương tiện</label>
+                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Phương tiện</label>
                     <select name="transport" className="modern-input" value={formData.transport} onChange={handleInputChange}>
                       <option value="">-- Chưa chọn --</option>
                       {TRANSPORTS.map(t => (
@@ -889,7 +723,7 @@ const TourManagement: React.FC = () => {
               </div>
 
               <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>Mô tả chi tiết</label>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Mô tả chi tiết</label>
                 <textarea name="description" className="modern-input" rows={4} placeholder="Nhập mô tả về lịch trình, dịch vụ..." value={formData.description} onChange={handleInputChange}></textarea>
               </div>
                 </>
@@ -899,14 +733,14 @@ const TourManagement: React.FC = () => {
               {activeTab === 'images' && (
                 <>
               <div style={{ marginBottom: '20px' }}>
-                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>Ảnh bìa chính (Tải lên)</label>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Ảnh bìa chính (Tải lên)</label>
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
                   <input type="file" accept="image/*" className="modern-input" onChange={handleCoverChange} disabled={uploadingCover} style={{ flex: 1, padding: '10px' }} />
                   {formData.imageUrl && (
                     <button type="button" onClick={() => setFormData(prev => ({...prev, imageUrl: ''}))} style={{ padding: '10px 16px', background: '#ef4444', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 600 }}>Xóa ảnh</button>
                   )}
                 </div>
-                {uploadingCover && <p style={{fontSize: '0.9em', color: '#3b82f6', marginTop: '5px', fontWeight: 500}}>Đang tải ảnh bìa lên, vui lòng chờ...</p>}
+                {uploadingCover && <p style={{fontSize: '0.9em', color: 'var(--primary)', marginTop: '5px', fontWeight: 500}}>Đang tải ảnh bìa lên, vui lòng chờ...</p>}
                 {formData.imageUrl && (
                   <div style={{ marginTop: '10px' }}>
                     <img src={formData.imageUrl} alt="Ảnh bìa" style={{ width: '120px', height: '120px', objectFit: 'cover', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }} />
@@ -914,10 +748,10 @@ const TourManagement: React.FC = () => {
                 )}
               </div>
 
-              <div style={{ background: '#f8fafc', padding: '20px', borderRadius: '12px', border: '1px dashed #cbd5e1' }}>
-                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: '#475569', fontSize: '0.9rem' }}>Thư viện ảnh Tour (Tải lên nhiều ảnh)</label>
+              <div style={{ background: 'var(--surface-dim)', padding: '20px', borderRadius: '12px', border: '1px dashed var(--border-color)' }}>
+                <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '0.9rem' }}>Thư viện ảnh Tour (Tải lên nhiều ảnh)</label>
                 <input type="file" multiple accept="image/*" style={{ width: '100%', padding: '10px 0' }} onChange={handleFileChange} disabled={uploading} />
-                {uploading && <p style={{fontSize: '0.9em', color: '#3b82f6', marginTop: '5px', fontWeight: 500}}>Đang tải ảnh lên Cloudinary, vui lòng chờ...</p>}
+                {uploading && <p style={{fontSize: '0.9em', color: 'var(--primary)', marginTop: '5px', fontWeight: 500}}>Đang tải ảnh lên Cloudinary, vui lòng chờ...</p>}
                 
                 {formData.images.length > 0 && (
                   <div style={{ display: 'flex', gap: '12px', marginTop: '16px', flexWrap: 'wrap' }}>
@@ -943,7 +777,7 @@ const TourManagement: React.FC = () => {
               {activeTab === 'details' && (
                 <>
                   <div style={{ marginBottom: '20px' }}>
-                    <label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: '#475569', fontSize: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px' }}>Tiện ích (Utilities)</label>
+                    <label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '8px' }}>Tiện ích (Utilities)</label>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '15px' }}>
                       {utilities.map(u => (
                         <label key={u.id} style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
@@ -960,20 +794,20 @@ const TourManagement: React.FC = () => {
                   </div>
 
                   <div style={{ marginBottom: '20px' }}>
-                    <label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: '#475569', fontSize: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px' }}>Điểm nổi bật (Highlights)</label>
+                    <label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '8px' }}>Điểm nổi bật (Highlights)</label>
                     {formData.highlights.map((hl, idx) => (
                       <div key={idx} style={{ display: 'flex', gap: '10px', marginBottom: '10px' }}>
                         <input type="text" className="modern-input" value={hl} onChange={(e) => handleHighlightChange(idx, e.target.value)} placeholder="Nhập điểm nổi bật..." style={{ flex: 1 }} />
                         <button type="button" onClick={() => handleRemoveHighlight(idx)} style={{ background: '#ef4444', color: 'white', border: 'none', borderRadius: '6px', padding: '0 15px', cursor: 'pointer', height: '42px' }}>Xóa</button>
                       </div>
                     ))}
-                    <button type="button" onClick={handleAddHighlight} style={{ background: '#3b82f6', color: 'white', border: 'none', borderRadius: '6px', padding: '8px 16px', cursor: 'pointer', fontSize: '0.9rem', marginTop: '5px' }}>+ Thêm điểm nổi bật</button>
+                    <button type="button" onClick={handleAddHighlight} style={{ background: 'var(--primary)', color: 'white', border: 'none', borderRadius: '6px', padding: '8px 16px', cursor: 'pointer', fontSize: '0.9rem', marginTop: '5px' }}>+ Thêm điểm nổi bật</button>
                   </div>
 
                   <div style={{ marginBottom: '20px' }}>
-                    <label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: '#475569', fontSize: '1rem', borderBottom: '1px solid #e2e8f0', paddingBottom: '8px' }}>Lịch trình chi tiết (Itinerary)</label>
+                    <label style={{ display: 'block', marginBottom: '12px', fontWeight: 600, color: 'var(--text-secondary)', fontSize: '1rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '8px' }}>Lịch trình chi tiết (Itinerary)</label>
                     {formData.itinerary.map((item, idx) => (
-                      <div key={idx} style={{ background: '#f8fafc', padding: '15px', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '15px' }}>
+                      <div key={idx} style={{ background: 'var(--surface-dim)', padding: '15px', borderRadius: '8px', border: '1px solid var(--border-color)', marginBottom: '15px' }}>
                         <div style={{ display: 'flex', gap: '15px', marginBottom: '10px' }}>
                           <div style={{ flex: '0 0 120px' }}>
                             <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, marginBottom: '5px' }}>Ngày</label>
@@ -991,13 +825,13 @@ const TourManagement: React.FC = () => {
                         </div>
                       </div>
                     ))}
-                    <button type="button" onClick={handleAddItinerary} style={{ background: '#3b82f6', color: 'white', border: 'none', borderRadius: '6px', padding: '8px 16px', cursor: 'pointer', fontSize: '0.9rem', marginTop: '5px' }}>+ Thêm ngày</button>
+                    <button type="button" onClick={handleAddItinerary} style={{ background: 'var(--primary)', color: 'white', border: 'none', borderRadius: '6px', padding: '8px 16px', cursor: 'pointer', fontSize: '0.9rem', marginTop: '5px' }}>+ Thêm ngày</button>
                   </div>
                 </>
               )}
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '30px' }}>
-                <button type="button" onClick={() => setShowModal(false)} style={{ padding: '12px 24px', borderRadius: '8px', border: '1px solid #cbd5e1', background: '#fff', color: '#475569', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s' }}>
+                <button type="button" onClick={() => setShowModal(false)} style={{ padding: '12px 24px', borderRadius: '8px', border: '1px solid var(--border-color)', background: '#fff', color: 'var(--text-secondary)', fontWeight: 600, cursor: 'pointer', transition: 'all 0.2s' }}>
                   Hủy bỏ
                 </button>
                 <button type="submit" className="btn-add-modern" style={{ padding: '12px 30px' }}>

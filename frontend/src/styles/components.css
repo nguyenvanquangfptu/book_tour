@@ -1,31 +1,44 @@
-/* Premium Button Styles */
+/* Nut */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 12px 24px;
+  padding: 10px 20px;
+  min-height: 44px;
   border-radius: var(--border-radius);
-  font-weight: 600;
-  font-size: 1rem;
+  font-weight: 700;
+  font-size: 0.95rem;
   cursor: pointer;
-  /* Viền trong suốt chứ không phải `none`: nhờ vậy nút viền và nút đặc có cùng
-     chiều cao khi đứng cạnh nhau, thay vì lệch nhau đúng bằng độ dày viền. */
+  /* Vien trong suot chu khong phai none: nut vien va nut dac cao bang nhau. */
   border: 1px solid transparent;
-  transition: all var(--transition-normal);
+  transition: background var(--transition-fast), color var(--transition-fast);
   text-align: center;
 }
 
-.btn-primary {
-  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
-  color: white;
-  box-shadow: 0 4px 14px 0 rgba(59, 130, 246, 0.39);
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
-.btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(59, 130, 246, 0.5);
-  background: linear-gradient(135deg, var(--primary-light), var(--primary));
+.btn-primary {
+  background: var(--primary);
+  color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-dark);
+  color: white;
+}
+
+.btn-cta {
+  background: var(--cta);
+  color: var(--cta-text);
+}
+
+.btn-cta:hover:not(:disabled) {
+  background: var(--cta-hover);
+  color: var(--cta-text);
 }
 
 .btn-secondary {
@@ -34,40 +47,18 @@
   border: 1px solid var(--border-color);
 }
 
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
   background: var(--surface-dim);
-  border-color: var(--text-muted);
 }
 
-/* .btn-outline được dùng ở sáu chỗ - nút phụ ngoài trang chủ, nút quay lại ở
-   hai trang kết quả thanh toán, nút Hủy trong modal voucher - nhưng định nghĩa
-   của nó nằm trong src/index.css, file không ai import. Chúng đang hiện ra
-   dưới dạng .btn trần: không nền, không viền, chỉ còn chữ. */
 .btn-outline {
-  background: transparent;
+  background: white;
   color: var(--primary);
   border-color: var(--primary);
 }
 
-.btn-outline:hover {
-  background: var(--primary);
-  color: white;
-}
-
-/* Glass Card */
-.glass-card {
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--border-radius);
-  box-shadow: var(--shadow-md);
-  transition: transform var(--transition-normal), box-shadow var(--transition-normal);
-}
-
-.glass-card:hover {
-  transform: translateY(-5px);
-  box-shadow: var(--shadow-hover);
+.btn-outline:hover:not(:disabled) {
+  background: var(--primary-tint);
 }
 
 /* Form Inputs */
@@ -97,7 +88,7 @@
 .input-field:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 0 0 3px rgba(20, 108, 67, 0.18);
 }
 
 /* Container */
@@ -106,4 +97,135 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: 0 24px;
+}
+
+/* Khung trang dung chung */
+.page {
+  min-height: 70vh;
+  padding: 28px 0 56px;
+}
+
+.page--tinted {
+  background: var(--surface-dim);
+}
+
+.page-banner {
+  padding: 28px 0;
+  background: var(--primary-tint);
+}
+
+.page-banner h1 {
+  color: var(--primary);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 800;
+}
+
+.page-banner p {
+  margin-top: 4px;
+  color: var(--text-secondary);
+}
+
+.panel {
+  padding: 20px;
+  background: white;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+}
+
+.panel-title {
+  margin-bottom: 16px;
+  font-size: 1.15rem;
+}
+
+.field-error {
+  display: block;
+  margin-top: 4px;
+  color: var(--danger);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 56px 24px;
+  text-align: center;
+}
+
+.empty-state > svg {
+  color: var(--primary-light);
+  font-size: 3rem;
+}
+
+.empty-state p {
+  color: var(--text-muted);
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+@media (max-width: 640px) {
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+.btn-danger {
+  background: white;
+  color: var(--danger);
+  border-color: #f1b5b5;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #fdecec;
+}
+
+/* Trang thai don dat tour */
+.status {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: #fdecec;
+  color: #b91c1c;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status--PENDING {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status--CONFIRMED {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.status--PAID {
+  background: #dcfce7;
+  color: #166534;
 }

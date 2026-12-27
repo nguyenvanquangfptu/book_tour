@@ -107,9 +107,8 @@ const Register: React.FC = () => {
 
   return (
     <div className="auth-page">
-      <div className="auth-overlay"></div>
       <div className="auth-container animate-fade-in">
-        <div className="auth-card glass-card">
+        <div className="auth-card">
           <div className="auth-header">
             <h2>{t('auth.registerTitle')}</h2>
             <p>{t('auth.registerSubtitle')}</p>
@@ -194,13 +193,13 @@ const Register: React.FC = () => {
                 <button 
                   type="button" 
                   onClick={() => setShowPassword(!showPassword)}
-                  style={{ position: 'absolute', right: '15px', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                  className="auth-reveal"
                   tabIndex={-1}
                 >
                   {showPassword ? <FaEyeSlash /> : <FaEye />}
                 </button>
               </div>
-              {isPasswordShort && <span style={{color: '#e74c3c', fontSize: '13px', marginTop: '4px', display: 'block', textAlign: 'left', fontWeight: '500'}}>{t('auth.passwordShort')}</span>}
+              {isPasswordShort && <span className="field-error">{t('auth.passwordShort')}</span>}
             </div>
 
             <div className="input-group">
@@ -222,13 +221,13 @@ const Register: React.FC = () => {
                 <button 
                   type="button" 
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  style={{ position: 'absolute', right: '15px', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                  className="auth-reveal"
                   tabIndex={-1}
                 >
                   {showConfirmPassword ? <FaEyeSlash /> : <FaEye />}
                 </button>
               </div>
-              {isPasswordMismatch && <span style={{color: '#e74c3c', fontSize: '13px', marginTop: '4px', display: 'block', textAlign: 'left', fontWeight: '500'}}>{t('auth.passwordMismatch')}</span>}
+              {isPasswordMismatch && <span className="field-error">{t('auth.passwordMismatch')}</span>}
             </div>
 
             <button type="submit" className="btn btn-primary auth-btn" disabled={loading || success || isFormInvalid}>
@@ -244,7 +243,7 @@ const Register: React.FC = () => {
             <span>{t('auth.orRegisterWith')}</span>
           </div>
 
-          <div className="auth-social" style={{ display: 'flex', justifyContent: 'center', marginTop: '16px' }}>
+          <div className="auth-social">
             <GoogleLogin
               onSuccess={handleGoogleSuccess}
               onError={() => {
@@ -254,7 +253,7 @@ const Register: React.FC = () => {
             />
           </div>
 
-          <div className="auth-footer" style={{ marginTop: '24px' }}>
+          <div className="auth-footer">
             <p>{t('auth.hasAccount')} <Link to="/login" className="auth-link">{t('auth.loginNow')}</Link></p>
           </div>
         </div>

@@ -102,7 +102,7 @@ const VoucherManagement: React.FC = () => {
           icon: 'error',
           title: 'Lỗi',
           text: 'Xóa thất bại',
-          confirmButtonColor: '#3b82f6'
+          confirmButtonColor: 'var(--primary)'
         });
       }
     }
@@ -135,7 +135,7 @@ const VoucherManagement: React.FC = () => {
         icon: 'error',
         title: 'Lỗi',
         text: error.response?.data?.message || 'Lưu thất bại. Kiểm tra mã Voucher đã tồn tại chưa.',
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       });
     }
   };
@@ -184,7 +184,7 @@ const VoucherManagement: React.FC = () => {
                       return <span className="badge badge-danger" style={{ padding: '4px 8px', borderRadius: '12px', background: '#fee2e2', color: '#991b1b', fontSize: '0.8rem' }}>Hết hạn</span>;
                     }
                     if (v.validFrom && new Date() < new Date(v.validFrom)) {
-                      return <span className="badge badge-info" style={{ padding: '4px 8px', borderRadius: '12px', background: '#e0f2fe', color: '#075985', fontSize: '0.8rem' }}>Sắp diễn ra</span>;
+                      return <span className="badge badge-info" style={{ padding: '4px 8px', borderRadius: '12px', background: 'var(--primary-tint)', color: '#075985', fontSize: '0.8rem' }}>Sắp diễn ra</span>;
                     }
                     return <span className="badge badge-success" style={{ padding: '4px 8px', borderRadius: '12px', background: '#dcfce7', color: '#166534', fontSize: '0.8rem' }}>Hoạt động</span>;
                   })()}
@@ -238,7 +238,7 @@ const VoucherManagement: React.FC = () => {
                     <input type="number" name="discountPercentage" className="input-field" value={formData.discountPercentage} onChange={handleInputChange} min="1" max="100" required />
                   </div>
                   <div className="input-group" style={{ marginBottom: '16px', flex: 1 }}>
-                    <label>Giảm tối đa (VNĐ) <span style={{ fontWeight: 400, color: '#64748b' }}>— để 0 nếu không giới hạn</span></label>
+                    <label>Giảm tối đa (VNĐ) <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>— để 0 nếu không giới hạn</span></label>
                     <input type="number" name="maxDiscount" className="input-field" min="0" value={formData.maxDiscount} onChange={handleInputChange} required />
                   </div>
                 </div>

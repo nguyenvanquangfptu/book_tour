@@ -1,0 +1,304 @@
+/* Khu vuc tai khoan (pages/ProfilePage.tsx, components/profile) */
+.profile {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.profile-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+}
+
+.profile-nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 0.93rem;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.profile-nav button:hover {
+  background: var(--surface-dim);
+}
+
+.profile-nav button.is-active {
+  background: var(--primary-tint);
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.profile-nav button.is-danger {
+  color: var(--danger);
+}
+
+.profile-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fdecec;
+  color: #991b1b;
+}
+
+.profile-alert.is-success {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.profile-hint {
+  margin: -8px 0 16px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.profile-form {
+  max-width: 420px;
+}
+
+.profile-avatar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.profile-avatar__image {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface-dim);
+  color: var(--text-muted);
+  font-size: 2.2rem;
+}
+
+.profile-avatar__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-avatar p {
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-field input {
+  width: 100%;
+  padding-right: 44px;
+}
+
+.password-field button {
+  position: absolute;
+  right: 6px;
+  display: flex;
+  padding: 8px;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.booking-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.booking-filters .input-group {
+  margin-bottom: 0;
+}
+
+.booking-filters .input-field {
+  padding: 8px 10px;
+  font-size: 0.9rem;
+}
+
+.booking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.booking-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+
+.booking-row h3 {
+  margin-bottom: 4px;
+  font-size: 1rem;
+}
+
+.booking-row p {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.booking-row p strong {
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+
+.booking-row__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.booking-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.booking-review {
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.booking-review h4 {
+  margin-bottom: 8px;
+}
+
+.booking-review textarea {
+  width: 100%;
+  min-height: 90px;
+  margin-bottom: 10px;
+  resize: vertical;
+}
+
+.booking-review__stars {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.booking-review__stars button {
+  border: none;
+  background: none;
+  color: var(--border-color);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.booking-review__stars button.is-on {
+  color: var(--star);
+}
+
+.wishlist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.wishlist-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+
+.wishlist-card > img {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+}
+
+.wishlist-card > button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: white;
+  color: var(--danger);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+}
+
+.wishlist-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+.wishlist-card__body h3 {
+  font-size: 1rem;
+}
+
+.wishlist-card__body p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.wishlist-card__body p span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.wishlist-card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+
+@media (max-width: 800px) {
+  .profile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .profile-nav {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+}

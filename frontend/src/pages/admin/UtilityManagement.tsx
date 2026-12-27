@@ -134,13 +134,13 @@ const UtilityManagement: React.FC = () => {
 
       <div className="admin-toolbar" style={{ marginBottom: '20px', display: 'flex', gap: '15px' }}>
         <div className="search-bar" style={{ flex: 1, position: 'relative' }}>
-          <FaSearch style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+          <FaSearch style={{ position: 'absolute', left: '15px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
           <input 
             type="text" 
             placeholder="Tìm kiếm theo tên tiện ích..." 
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            style={{ width: '100%', padding: '12px 15px 12px 40px', borderRadius: '8px', border: '1px solid #cbd5e1', outline: 'none' }}
+            style={{ width: '100%', padding: '12px 15px 12px 40px', borderRadius: '8px', border: '1px solid var(--border-color)', outline: 'none' }}
           />
         </div>
       </div>
@@ -204,9 +204,9 @@ const UtilityManagement: React.FC = () => {
       {showModal && (
         <div className="modal-overlay" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 }}>
           <div className="modal-content" style={{ background: '#fff', borderRadius: '12px', width: '90%', maxWidth: '500px', maxHeight: '90vh', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '20px', borderBottom: '1px solid #e2e8f0' }}>
-              <h3 style={{ margin: 0, fontSize: '1.25rem', color: '#1e293b' }}>{editingId ? 'Chỉnh sửa Tiện ích' : 'Thêm Tiện ích mới'}</h3>
-              <button onClick={() => setShowModal(false)} style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: '#64748b' }}>&times;</button>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '20px', borderBottom: '1px solid var(--border-color)' }}>
+              <h3 style={{ margin: 0, fontSize: '1.25rem', color: 'var(--text-primary)' }}>{editingId ? 'Chỉnh sửa Tiện ích' : 'Thêm Tiện ích mới'}</h3>
+              <button onClick={() => setShowModal(false)} style={{ background: 'none', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: 'var(--text-muted)' }}>&times;</button>
             </div>
             
             <form onSubmit={handleSubmit} style={{ padding: '20px' }}>
@@ -214,12 +214,12 @@ const UtilityManagement: React.FC = () => {
               
               <div style={{ marginBottom: '15px' }}>
                 <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Tên Tiện ích *</label>
-                <input type="text" name="name" className="modern-input" value={formData.name} onChange={handleInputChange} required placeholder="VD: Wi-Fi miễn phí" style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #cbd5e1' }} />
+                <input type="text" name="name" className="modern-input" value={formData.name} onChange={handleInputChange} required placeholder="VD: Wi-Fi miễn phí" style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-color)' }} />
               </div>
 
               <div style={{ marginBottom: '15px' }}>
                 <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Mô tả</label>
-                <textarea name="description" className="modern-input" rows={4} value={formData.description} onChange={handleInputChange} placeholder="Mô tả thêm về tiện ích này..." style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid #cbd5e1' }}></textarea>
+                <textarea name="description" className="modern-input" rows={4} value={formData.description} onChange={handleInputChange} placeholder="Mô tả thêm về tiện ích này..." style={{ width: '100%', padding: '10px', borderRadius: '6px', border: '1px solid var(--border-color)' }}></textarea>
               </div>
 
               <div style={{ marginBottom: '25px', display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -228,8 +228,8 @@ const UtilityManagement: React.FC = () => {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
-                <button type="button" onClick={() => setShowModal(false)} style={{ padding: '10px 20px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer' }}>Hủy</button>
-                <button type="submit" style={{ padding: '10px 20px', borderRadius: '6px', border: 'none', background: '#3b82f6', color: '#fff', cursor: 'pointer', fontWeight: 'bold' }}>{editingId ? 'Cập nhật' : 'Thêm mới'}</button>
+                <button type="button" onClick={() => setShowModal(false)} style={{ padding: '10px 20px', borderRadius: '6px', border: '1px solid var(--border-color)', background: '#fff', cursor: 'pointer' }}>Hủy</button>
+                <button type="submit" style={{ padding: '10px 20px', borderRadius: '6px', border: 'none', background: 'var(--primary)', color: '#fff', cursor: 'pointer', fontWeight: 'bold' }}>{editingId ? 'Cập nhật' : 'Thêm mới'}</button>
               </div>
             </form>
           </div>

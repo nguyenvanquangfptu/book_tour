@@ -88,16 +88,15 @@ const ForgotPassword: React.FC = () => {
 
   return (
     <div className="auth-page">
-      <div className="auth-overlay"></div>
       <div className="auth-container animate-fade-in">
-        <div className="auth-card glass-card">
+        <div className="auth-card">
           <div className="auth-header">
             <h2>{t('auth.forgotTitle')}</h2>
             <p>{step === 1 ? t('auth.forgotSubtitle1') : t('auth.forgotSubtitle2')}</p>
           </div>
 
           {error && <div className="auth-error">{error}</div>}
-          {success && <div className="auth-success" style={{ color: '#2ecc71', backgroundColor: 'rgba(46, 204, 113, 0.1)', padding: '10px', borderRadius: '5px', marginBottom: '15px', fontSize: '14px', border: '1px solid #2ecc71' }}>{success}</div>}
+          {success && <div className="auth-success">{success}</div>}
 
           {step === 1 ? (
             <form onSubmit={handleRequestToken} className="auth-form" autoComplete="off">
@@ -124,21 +123,13 @@ const ForgotPassword: React.FC = () => {
           ) : (
             <form onSubmit={handleResetPassword} className="auth-form" autoComplete="off">
               <div className="input-group">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '5px' }}>
-                  <label className="input-label" style={{ marginBottom: 0 }}>{t('auth.tokenLabel')}</label>
+                <div className="label-with-link">
+                  <label className="input-label">{t('auth.tokenLabel')}</label>
                   <button 
                     type="button" 
                     onClick={(e) => handleRequestToken(e)} 
                     disabled={countdown > 0 || loading}
-                    style={{ 
-                      background: 'none', 
-                      border: 'none', 
-                      color: countdown > 0 ? '#95a5a6' : '#3498db', 
-                      cursor: countdown > 0 ? 'not-allowed' : 'pointer',
-                      fontSize: '13px',
-                      fontWeight: '500',
-                      padding: 0
-                    }}
+                    className="auth-link"
                   >
                     {countdown > 0 ? t('auth.resendCodeIn', { s: countdown }) : t('auth.resendCode')}
                   </button>
@@ -171,7 +162,7 @@ const ForgotPassword: React.FC = () => {
                     required 
                   />
                 </div>
-                {isPasswordShort && <span style={{color: '#e74c3c', fontSize: '13px', marginTop: '4px', display: 'block', textAlign: 'left', fontWeight: '500'}}>{t('auth.passwordShort')}</span>}
+                {isPasswordShort && <span className="field-error">{t('auth.passwordShort')}</span>}
               </div>
               
               <div className="input-group">
@@ -188,7 +179,7 @@ const ForgotPassword: React.FC = () => {
                     required 
                   />
                 </div>
-                {isPasswordMismatch && <span style={{color: '#e74c3c', fontSize: '13px', marginTop: '4px', display: 'block', textAlign: 'left', fontWeight: '500'}}>{t('auth.passwordMismatch')}</span>}
+                {isPasswordMismatch && <span className="field-error">{t('auth.passwordMismatch')}</span>}
               </div>
 
               <button type="submit" className="btn btn-primary auth-btn" disabled={loading || isFormInvalid}>
@@ -197,8 +188,8 @@ const ForgotPassword: React.FC = () => {
             </form>
           )}
 
-          <div className="auth-footer" style={{ marginTop: '24px' }}>
-            <Link to="/login" className="auth-link" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '5px' }}>
+          <div className="auth-footer">
+            <Link to="/login" className="auth-link auth-link--back">
               <FaArrowLeft /> {t('auth.backToLogin')}
             </Link>
           </div>

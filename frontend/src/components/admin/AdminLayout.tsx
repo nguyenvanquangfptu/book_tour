@@ -18,13 +18,11 @@ const AdminLayout: React.FC = () => {
     <div className="admin-layout">
       {/* Sidebar */}
       <aside className="admin-sidebar">
-        <div className="admin-logo" style={{ borderBottom: 'none', padding: '10px' }}>
-        </div>
+        <div className="admin-logo">BookTour</div>
         <nav className="admin-nav">
           <Link 
             to="/" 
-            className="admin-nav-item"
-            style={{ marginBottom: '15px', color: '#e11d48', fontWeight: 'bold' }}
+            className="admin-nav-item is-home"
           >
             <FaHome /> Quay lại Trang Chủ
           </Link>

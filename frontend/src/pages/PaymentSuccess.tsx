@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { FaCheckCircle, FaSpinner } from 'react-icons/fa';
+import { FaCheckCircle, FaExclamationTriangle, FaSpinner } from 'react-icons/fa';
 import api from '../api/axiosConfig';
 import { useTranslation } from 'react-i18next';
+import '../styles/checkout.css';
 
 const PaymentSuccess: React.FC = () => {
   const { t } = useTranslation();
@@ -32,32 +33,32 @@ const PaymentSuccess: React.FC = () => {
         });
     } else {
       setIsVerifying(false);
+      setVerificationError(t('payment.verifyFail'));
     }
   }, [searchParams]);
 
   if (isVerifying) {
     return (
-      <div className="container" style={{ textAlign: 'center', padding: '100px 20px', minHeight: '60vh' }}>
-        <FaSpinner className="fa-spin" style={{ fontSize: '3rem', color: '#16a34a' }} />
-        <h3 style={{ marginTop: '20px', color: '#4b5563' }}>{t('payment.verifying')}</h3>
+      <div className="container page">
+        <div className="panel result result--ok">
+          <FaSpinner className="fa-spin" aria-hidden="true" />
+          <p>{t('payment.verifying')}</p>
+        </div>
       </div>
     );
   }
 
+  // Chỉ báo thành công khi server đã xác nhận đúng giao dịch này.
+  const confirmed = !verificationError;
+
   return (
-    <div className="container" style={{ textAlign: 'center', padding: '100px 20px', minHeight: '60vh' }}>
-      <div style={{ background: '#dcfce7', padding: '40px', borderRadius: '10px', maxWidth: '500px', margin: '0 auto' }}>
-        <FaCheckCircle style={{ fontSize: '5rem', color: '#16a34a', marginBottom: '20px' }} />
-        <h2 style={{ color: '#16a34a', marginBottom: '15px' }}>{t('payment.successTitle')}</h2>
-        
-        {verificationError ? (
-          <p style={{ marginBottom: '20px', color: '#dc2626' }}>{verificationError}</p>
-        ) : (
-          <p style={{ marginBottom: '20px', color: '#4b5563' }}>{t('payment.successText')}</p>
-        )}
-        
-        <div style={{ marginTop: '30px' }}>
-          <Link to="/profile" state={{ tab: 'bookings' }} className="btn btn-primary" style={{ marginRight: '10px' }}>{t('payment.viewBooking')}</Link>
+    <div className="container page">
+      <div className={`panel result ${confirmed ? 'result--ok' : 'result--warn'}`}>
+        {confirmed ? <FaCheckCircle aria-hidden="true" /> : <FaExclamationTriangle aria-hidden="true" />}
+        <h1>{t(confirmed ? 'payment.successTitle' : 'payment.unconfirmedTitle')}</h1>
+        <p>{verificationError || t('payment.successText')}</p>
+        <div className="btn-row">
+          <Link to="/profile" state={{ tab: 'bookings' }} className="btn btn-primary">{t('payment.viewBooking')}</Link>
           <Link to="/" className="btn btn-outline">{t('payment.home')}</Link>
         </div>
       </div>

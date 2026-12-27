@@ -43,7 +43,7 @@ const Checkout: React.FC = () => {
   // Nếu truy cập trực tiếp trang checkout mà không có data từ Tour Detail
   if (!state) {
     return (
-      <div className="container checkout-empty">
+      <div className="container page empty-state">
         <h2>{t('checkout.noTourInfoTitle')}</h2>
         <p>{t('checkout.noTourInfoDesc')}</p>
         <Link to="/tours" className="btn btn-primary">{t('checkout.viewTours')}</Link>
@@ -155,7 +155,7 @@ const Checkout: React.FC = () => {
           icon: 'success',
           title: t('checkout.bookingSuccessTitle'),
           text: t('checkout.bookingSuccessText'),
-          confirmButtonColor: '#3b82f6'
+          confirmButtonColor: 'var(--primary)'
         }).then(() => {
           navigate('/profile');
         });
@@ -170,7 +170,7 @@ const Checkout: React.FC = () => {
         icon: 'error',
         title: t('checkout.bookingErrorTitle'),
         text: serverMessage || t('checkout.bookingErrorText'),
-        confirmButtonColor: '#3b82f6'
+        confirmButtonColor: 'var(--primary)'
       });
     } finally {
       setLoading(false);
@@ -182,121 +182,110 @@ const Checkout: React.FC = () => {
   const isFormInvalid = isEmailInvalid || isPhoneInvalid;
 
   return (
-    <div className="checkout-page container">
-      <div className="checkout-header">
-        <button onClick={() => navigate(-1)} className="btn-back">
-          <FaChevronLeft /> {t('checkout.back')}
+    <div className="page page--tinted">
+      <div className="container">
+        <button type="button" onClick={() => navigate(-1)} className="flow-back">
+          <FaChevronLeft aria-hidden="true" /> {t('checkout.back')}
         </button>
-        <h1>{t('checkout.secureCheckout')}</h1>
-      </div>
+        <h1 className="flow-title">{t('checkout.secureCheckout')}</h1>
 
-      <div className="checkout-grid">
-        {/* Form Thông Tin */}
-        <div className="checkout-form-section glass-card">
-          <h2 className="section-title">{t('checkout.contactInfo')}</h2>
-          <form onSubmit={handleSubmit} id="checkout-form" autoComplete="off">
-            <div className="input-group">
-              <label className="input-label">{t('checkout.fullName')}</label>
-              <input 
-                type="text" 
-                name="fullName"
-                className="input-field" 
-                placeholder={t('checkout.fullNamePlaceholder')}
-                value={formData.fullName}
-                onChange={handleInputChange}
-                autoComplete="off"
-                required 
-              />
-            </div>
-            
-            <div className="form-row">
+        <div className="flow-grid">
+          {/* Form Thông Tin */}
+          <div className="panel">
+            <h2 className="panel-title">{t('checkout.contactInfo')}</h2>
+            <form onSubmit={handleSubmit} id="checkout-form" autoComplete="off">
               <div className="input-group">
-                <label className="input-label">{t('checkout.email')}</label>
-                <input 
-                  type="email" 
-                  name="email"
-                  className="input-field" 
-                  placeholder={t('checkout.emailPlaceholder')}
-                  value={formData.email}
+                <label className="input-label">{t('checkout.fullName')}</label>
+                <input
+                  type="text"
+                  name="fullName"
+                  className="input-field"
+                  placeholder={t('checkout.fullNamePlaceholder')}
+                  value={formData.fullName}
                   onChange={handleInputChange}
                   autoComplete="off"
-                  required 
+                  required
                 />
-                {isEmailInvalid && <span style={{color: '#e74c3c', fontSize: '13px', marginTop: '4px', display: 'block', fontWeight: '500'}}>{t('checkout.emailInvalid')}</span>}
               </div>
-              
+
+              <div className="form-row">
+                <div className="input-group">
+                  <label className="input-label">{t('checkout.email')}</label>
+                  <input
+                    type="email"
+                    name="email"
+                    className="input-field"
+                    placeholder={t('checkout.emailPlaceholder')}
+                    value={formData.email}
+                    onChange={handleInputChange}
+                    autoComplete="off"
+                    required
+                  />
+                  {isEmailInvalid && <span className="field-error">{t('checkout.emailInvalid')}</span>}
+                </div>
+
+                <div className="input-group">
+                  <label className="input-label">{t('checkout.phone')}</label>
+                  <input
+                    type="tel"
+                    name="phone"
+                    className="input-field"
+                    placeholder={t('checkout.phonePlaceholder')}
+                    value={formData.phone}
+                    onChange={handleInputChange}
+                    autoComplete="off"
+                    required
+                  />
+                  {isPhoneInvalid && <span className="field-error">{t('checkout.phoneInvalid')}</span>}
+                </div>
+              </div>
+
               <div className="input-group">
-                <label className="input-label">{t('checkout.phone')}</label>
-                <input 
-                  type="tel" 
-                  name="phone"
-                  className="input-field" 
-                  placeholder={t('checkout.phonePlaceholder')}
-                  value={formData.phone}
+                <label className="input-label">{t('checkout.note')}</label>
+                <textarea
+                  name="note"
+                  className="input-field"
+                  rows={4}
+                  placeholder={t('checkout.notePlaceholder')}
+                  value={formData.note}
                   onChange={handleInputChange}
-                  autoComplete="off"
-                  required 
-                />
-                {isPhoneInvalid && <span style={{color: '#e74c3c', fontSize: '13px', marginTop: '4px', display: 'block', fontWeight: '500'}}>{t('checkout.phoneInvalid')}</span>}
+                ></textarea>
               </div>
-            </div>
+            </form>
 
-            <div className="input-group">
-              <label className="input-label">{t('checkout.note')}</label>
-              <textarea 
-                name="note"
-                className="input-field" 
-                rows={4}
-                placeholder={t('checkout.notePlaceholder')}
-                value={formData.note}
-                onChange={handleInputChange}
-              ></textarea>
-            </div>
-          </form>
-
-          <div className="security-notice">
-            <FaShieldAlt className="shield-icon" />
-            <p>{t('checkout.securityNotice')}</p>
-          </div>
-        </div>
-
-        {/* Tóm tắt Booking */}
-        <div className="checkout-summary glass-card">
-          <h2 className="section-title">{t('checkout.tripSummary')}</h2>
-          
-          <div className="summary-tour-info">
-            <h3>{state.tourTitle}</h3>
-            <div className="summary-meta">
-              <p><strong>{t('checkout.departureDate')}</strong> {state.startDate}</p>
-              <p><strong>{t('checkout.guests')}</strong> {state.guests} {t('checkout.guestsCount')}</p>
-            </div>
+            <p className="security-notice">
+              <FaShieldAlt aria-hidden="true" /> {t('checkout.securityNotice')}
+            </p>
           </div>
 
-          <div className="summary-divider"></div>
+          {/* Tóm tắt Booking */}
+          <aside className="panel flow-aside">
+            <h2 className="panel-title">{t('checkout.tripSummary')}</h2>
 
-          <div className="voucher-section">
-            <div className="voucher-input-wrapper">
-              <input 
-                type="text" 
-                className="voucher-input" 
-                placeholder={t('checkout.voucherPlaceholder')}
-                value={voucherCode}
-                onChange={(e) => setVoucherCode(e.target.value)}
-              />
-              <button type="button" className="voucher-btn" onClick={handleApplyVoucher}>
-                {t('checkout.apply')}
-              </button>
+            <div className="summary-tour">
+              <h3>{state.tourTitle}</h3>
+              <p><span>{t('checkout.departureDate')}</span><strong>{state.startDate}</strong></p>
+              <p><span>{t('checkout.guests')}</span><strong>{state.guests} {t('checkout.guestsCount')}</strong></p>
             </div>
-            {voucherMessage && (
-              <p style={{ marginTop: '12px', fontSize: '0.9rem', fontWeight: 500, color: discountAmount > 0 ? '#16a34a' : '#dc2626' }}>
-                {voucherMessage}
-              </p>
-            )}
-          </div>
 
-          <div className="summary-divider"></div>
+            <div className="voucher">
+              <div className="voucher__row">
+                <input
+                  type="text"
+                  className="input-field"
+                  placeholder={t('checkout.voucherPlaceholder')}
+                  value={voucherCode}
+                  onChange={(e) => setVoucherCode(e.target.value)}
+                />
+                <button type="button" className="btn btn-outline" onClick={handleApplyVoucher}>
+                  {t('checkout.apply')}
+                </button>
+              </div>
+              {voucherMessage && (
+                <p className={`voucher__message ${discountAmount > 0 ? 'is-ok' : ''}`}>{voucherMessage}</p>
+              )}
+            </div>
 
-          <div className="price-details">
             <div className="price-row">
               <span>{t('checkout.ticketPrice', { guests: state.guests })}</span>
               <span>{formatPrice(state.totalPrice)}</span>
@@ -306,7 +295,7 @@ const Checkout: React.FC = () => {
               <span>0 VNĐ</span>
             </div>
             {discountAmount > 0 && (
-              <div className="price-row" style={{ color: 'var(--success)' }}>
+              <div className="price-row is-discount">
                 <span>{t('checkout.discount')}</span>
                 <span>-{formatPrice(discountAmount)}</span>
               </div>
@@ -315,24 +304,16 @@ const Checkout: React.FC = () => {
               <span>{t('checkout.totalPayment')}</span>
               <span className="total-amount">{formatPrice(Math.max(0, state.totalPrice - discountAmount))}</span>
             </div>
-          </div>
 
-          <button 
-            type="submit" 
-            form="checkout-form" 
-            className="btn btn-primary"
-            style={{ backgroundColor: '#3b82f6', borderColor: '#3b82f6', width: '100%', padding: '15px', borderRadius: '8px', fontSize: '1.1rem', fontWeight: 'bold', display: 'flex', justifyContent: 'center', alignItems: 'center' }}
-            disabled={loading || isFormInvalid}
-          >
-            {loading ? t('checkout.processing') : (
-              <>
-                <FaCheckCircle style={{ marginRight: '8px' }} /> {t('checkout.confirmBooking')}
-              </>
-            )}
-          </button>
-          <p className="vnpay-notice" style={{ color: '#64748b', textAlign: 'center', marginTop: '12px' }}>
-            {t('checkout.adminNotice')}
-          </p>
+            <button type="submit" form="checkout-form" className="btn btn-cta btn-block" disabled={loading || isFormInvalid}>
+              {loading ? t('checkout.processing') : (
+                <>
+                  <FaCheckCircle aria-hidden="true" /> {t('checkout.confirmBooking')}
+                </>
+              )}
+            </button>
+            <p className="flow-note">{t('checkout.adminNotice')}</p>
+          </aside>
         </div>
       </div>
     </div>

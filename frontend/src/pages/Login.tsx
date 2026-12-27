@@ -81,9 +81,8 @@ const Login: React.FC = () => {
 
   return (
     <div className="auth-page">
-      <div className="auth-overlay"></div>
       <div className="auth-container animate-fade-in">
-        <div className="auth-card glass-card">
+        <div className="auth-card">
           <div className="auth-header">
             <h2>{t('auth.loginTitle')}</h2>
             <p>{t('auth.loginSubtitle')}</p>
@@ -133,7 +132,7 @@ const Login: React.FC = () => {
                 <button 
                   type="button" 
                   onClick={() => setShowPassword(!showPassword)}
-                  style={{ position: 'absolute', right: '15px', background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                  className="auth-reveal"
                   tabIndex={-1}
                 >
                   {showPassword ? <FaEyeSlash /> : <FaEye />}
@@ -154,7 +153,7 @@ const Login: React.FC = () => {
             <span>{t('auth.orLoginWith')}</span>
           </div>
 
-          <div className="auth-social" style={{ display: 'flex', justifyContent: 'center', marginTop: '16px' }}>
+          <div className="auth-social">
             <GoogleLogin
               onSuccess={handleGoogleSuccess}
               onError={() => {
@@ -164,7 +163,7 @@ const Login: React.FC = () => {
             />
           </div>
 
-          <div className="auth-footer" style={{ marginTop: '24px' }}>
+          <div className="auth-footer">
             <p>{t('auth.noAccount')} <Link to="/register" className="auth-link">{t('auth.registerNow')}</Link></p>
           </div>
         </div>
