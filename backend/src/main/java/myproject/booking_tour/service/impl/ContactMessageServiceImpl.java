@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
+@lombok.extern.slf4j.Slf4j
 @RequiredArgsConstructor
 public class ContactMessageServiceImpl implements ContactMessageService {
 
@@ -45,7 +46,7 @@ public class ContactMessageServiceImpl implements ContactMessageService {
             Map<String, Object> templateModel = new HashMap<>();
             emailService.sendMessageUsingThymeleafTemplate(request.getEmail(), "Cảm ơn bạn đã liên hệ Booking Tour", "contact-reply", templateModel);
         } catch (Exception e) {
-            System.err.println("Failed to send contact reply email: " + e.getMessage());
+            log.error("Khong gui duoc email phan hoi lien he: {}", e.getMessage());
         }
 
         return mapToResponse(savedMessage);
