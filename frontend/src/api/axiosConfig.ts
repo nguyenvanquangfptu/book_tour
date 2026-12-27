@@ -95,8 +95,17 @@ const refreshAccessToken = (): Promise<string> => {
 const hardLogout = () => {
   localStorage.removeItem('token');
   localStorage.removeItem('user');
-  if (window.location.pathname !== '/login') {
-    window.location.href = '/login';
+  const { pathname, search } = window.location;
+  if (pathname !== '/login') {
+    // Nhớ trang đang mở để đăng nhập xong quay lại đúng đó, giống ProtectedRoute.
+    // Cất trong history.state.usr - nơi React Router đọc ra location.state - chứ
+    // không đưa lên URL: nằm trên URL thì ai cũng gài được một địa chỉ lạ vào.
+    // Trừ hai trang dành cho người chưa đăng nhập: đăng nhập xong thì về trang chủ.
+    const from = ['/register', '/forgot-password'].includes(pathname)
+      ? undefined
+      : { pathname, search, state: window.history.state?.usr };
+    window.history.replaceState({ usr: { from } }, '', '/login');
+    window.location.reload();
   }
 };
 

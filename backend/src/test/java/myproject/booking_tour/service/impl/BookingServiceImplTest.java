@@ -72,6 +72,9 @@ class BookingServiceImplTest {
         mockTour.setId(10L);
         mockTour.setStatus("ACTIVE");
         mockTour.setPrice(BigDecimal.valueOf(100));
+
+        org.springframework.test.util.ReflectionTestUtils.setField(bookingService, "frontendUrl",
+                " , https://example.com/ , http://localhost:5173");
     }
 
     /**
@@ -379,6 +382,53 @@ class BookingServiceImplTest {
 
         assertEquals("PAID", booking.getStatus());
         verify(emailService, never()).sendMessageUsingThymeleafTemplate(any(), any(), eq("payment-reminder"), any());
+        verify(emailService).sendMessageUsingThymeleafTemplate(eq("khach@test.com"), any(), eq("booking-confirmation"),
+                argThat(model -> !model.containsKey("paymentUrl")));
+    }
+
+    /**
+     * Dung mau email that chu khong chi soi du lieu truyen vao: email gui o luong
+     * chay nen, sai ten bien trong mau thi admin van thay duyet thanh cong con
+     * khach khong nhan duoc gi.
+     */
+    @Test
+    void confirmBooking_ShouldEmailTheCustomerALinkToPay() {
+        Booking booking = bookingOfMockUser("PENDING", LocalDate.now().plusDays(7));
+        booking.setTotalPrice(new BigDecimal("2600.00"));
+        booking.setTourTitle("Phố cổ Hội An");
+        booking.setCustomerName("<b>Khách</b>");
+        booking.setCustomerEmail("khach@test.com");
+        when(entityLocker.lockForUpdate(Booking.class, 99L)).thenReturn(Optional.of(booking));
+        when(bookingRepository.save(booking)).thenReturn(booking);
+
+        java.util.TimeZone machineZone = java.util.TimeZone.getDefault();
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC")); // giong BookingTourApplication
+        try {
+            bookingService.confirmBooking(99L);
+        } finally {
+            java.util.TimeZone.setDefault(machineZone);
+        }
+
+        org.mockito.ArgumentCaptor<java.util.Map<String, Object>> model = org.mockito.ArgumentCaptor.captor();
+        verify(emailService).sendMessageUsingThymeleafTemplate(eq("khach@test.com"), any(), eq("payment-reminder"), model.capture());
+
+        var resolver = new org.thymeleaf.templateresolver.ClassLoaderTemplateResolver();
+        resolver.setPrefix("templates/");
+        resolver.setSuffix(".html");
+        resolver.setCharacterEncoding("UTF-8");
+        var engine = new org.thymeleaf.spring6.SpringTemplateEngine();
+        engine.setTemplateResolver(resolver);
+        String html = engine.process("email/payment-reminder", new org.thymeleaf.context.Context(null, model.getValue()));
+
+        // Dia chi dau tien khac rong trong FRONTEND_URL, khong bi hai dau "/"
+        assertTrue(html.contains("<a href=\"https://example.com/payment/pay/99\""), html);
+        assertTrue(html.contains(">https://example.com/payment/pay/99</span>"), html);
+        // 24 gio sau khi duyet, doi tu UTC sang gio Viet Nam (+7)
+        String deadline = booking.getApprovedAt().plusHours(24 + 7)
+                .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm 'ngày' dd/MM/yyyy"));
+        assertTrue(html.contains(deadline + " (giờ Việt Nam)"), html);
+        assertTrue(html.contains("2.600 VND"), html);
+        assertTrue(html.contains("&lt;b&gt;Khách"), html);
     }
 
     @Test

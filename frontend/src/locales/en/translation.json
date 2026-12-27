@@ -319,6 +319,10 @@
     "returnDate": "Return Date:"
   },
   "payment": {
+    "redirecting": "Taking you to the PayOS payment page...",
+    "redirectErrorTitle": "Could not open the payment page",
+    "redirectError": "Could not create the payment link. Please try again later.",
+    "invalidBooking": "Invalid booking code. Please check the link in your email.",
     "verifying": "Verifying payment...",
     "successTitle": "Payment Successful!",
     "successText": "Thank you for booking the tour. Your PayOS transaction is complete and the system has recorded your payment.",

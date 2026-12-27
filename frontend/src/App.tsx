@@ -21,6 +21,7 @@ const CartPage = lazy(() => import('./pages/CartPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const PaymentSuccess = lazy(() => import('./pages/PaymentSuccess'));
 const PaymentCancel = lazy(() => import('./pages/PaymentCancel'));
+const PaymentRedirect = lazy(() => import('./pages/PaymentRedirect'));
 const FAQPage = lazy(() => import('./pages/FAQPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const TermsOfServicePage = lazy(() => import('./pages/TermsOfServicePage'));
@@ -63,6 +64,7 @@ const App: React.FC = () => {
                       <Route path="/checkout/:id" element={<Checkout />} />
                       <Route path="/cart" element={<CartPage />} />
                       <Route path="/profile" element={<ProfilePage />} />
+                      <Route path="/payment/pay/:bookingId" element={<PaymentRedirect />} />
                     </Route>
                     <Route path="/payment/success" element={<PaymentSuccess />} />
                     <Route path="/payment/cancel" element={<PaymentCancel />} />

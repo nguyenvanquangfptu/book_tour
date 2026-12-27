@@ -319,6 +319,10 @@
     "returnDate": "Ngày về:"
   },
   "payment": {
+    "redirecting": "Đang chuyển tới cổng thanh toán PayOS...",
+    "redirectErrorTitle": "Không mở được trang thanh toán",
+    "redirectError": "Không tạo được link thanh toán. Vui lòng thử lại sau.",
+    "invalidBooking": "Mã đơn không hợp lệ. Hãy kiểm tra lại đường link trong email.",
     "verifying": "Đang xác thực thanh toán...",
     "successTitle": "Thanh toán thành công!",
     "successText": "Cảm ơn bạn đã đặt tour. Giao dịch qua PayOS đã hoàn tất và hệ thống đã ghi nhận thanh toán của bạn.",

@@ -14,6 +14,7 @@ import myproject.booking_tour.repository.TourRepository;
 import myproject.booking_tour.repository.UserRepository;
 import myproject.booking_tour.repository.VoucherRepository;
 import myproject.booking_tour.entity.TourSchedule;
+import myproject.booking_tour.service.BookingAutoCancelService;
 import myproject.booking_tour.service.BookingService;
 import myproject.booking_tour.service.DepartureService;
 import org.springframework.beans.factory.annotation.Value;
@@ -22,8 +23,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.NumberFormat;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 import myproject.booking_tour.service.EmailService;
@@ -50,6 +56,9 @@ public class BookingServiceImpl implements BookingService {
 
     @Value("${app.admin.email}")
     private String adminEmail;
+
+    @Value("${frontend.url}")
+    private String frontendUrl;
 
     @Override
     @Transactional
@@ -180,6 +189,35 @@ public class BookingServiceImpl implements BookingService {
         return amount.setScale(0, RoundingMode.HALF_UP);
     }
 
+    /** 2600.00 -> "2.600", giong cach trang web hien gia. */
+    private static String formatPrice(BigDecimal price) {
+        return NumberFormat.getIntegerInstance(Locale.of("vi", "VN")).format(toWholeAmount(price));
+    }
+
+    /** May chu chay gio UTC; khach doc han thanh toan theo gio Viet Nam. */
+    private static String formatVietnamTime(LocalDateTime time) {
+        return time.atZone(ZoneId.systemDefault())
+                .withZoneSameInstant(ZoneId.of("Asia/Ho_Chi_Minh"))
+                .format(DateTimeFormatter.ofPattern("HH:mm 'ngày' dd/MM/yyyy"));
+    }
+
+    /**
+     * Trang nay bat dang nhap roi moi tao link PayOS. Khong dua thang link PayOS
+     * vao email: link do bi huy ngay khi khach bam thanh toan tren web, va goi
+     * PayOS luc duyet thi PayOS loi la khong duyet duoc don.
+     *
+     * FRONTEND_URL nhan nhieu dia chi cach nhau dau phay (cho CORS), email dung
+     * dia chi dau tien.
+     */
+    private String paymentPageUrl(Long bookingId) {
+        String primary = Arrays.stream(frontendUrl.split(","))
+                .map(String::trim)
+                .filter(url -> !url.isEmpty())
+                .findFirst()
+                .orElseThrow();
+        return primary.replaceAll("/+$", "") + "/payment/pay/" + bookingId;
+    }
+
     private void sendBookingEmails(Booking savedBooking, Tour tour) {
         try {
             Map<String, Object> templateModel = new HashMap<>();
@@ -188,7 +226,7 @@ public class BookingServiceImpl implements BookingService {
             templateModel.put("bookingId", "#" + savedBooking.getId());
             templateModel.put("tourName", tour.getTitle());
             templateModel.put("numberOfPeople", savedBooking.getNumberOfPeople());
-            templateModel.put("totalPrice", savedBooking.getTotalPrice().toString());
+            templateModel.put("totalPrice", formatPrice(savedBooking.getTotalPrice()));
             
             // Send to customer
             emailService.sendMessageUsingThymeleafTemplate(savedBooking.getCustomerEmail(), "Xác nhận đặt tour thành công - #" + savedBooking.getId(), "booking-confirmation", templateModel);
@@ -292,13 +330,15 @@ public class BookingServiceImpl implements BookingService {
             templateModel.put("customerName", updated.getCustomerName() != null ? updated.getCustomerName() : updated.getUser().getFullName());
             templateModel.put("bookingId", "#" + updated.getId());
             templateModel.put("tourName", updated.getTourTitle());
-            templateModel.put("totalPrice", updated.getTotalPrice().toString());
+            templateModel.put("totalPrice", formatPrice(updated.getTotalPrice()));
             templateModel.put("numberOfPeople", updated.getNumberOfPeople());
 
             String emailTo = updated.getCustomerEmail() != null ? updated.getCustomerEmail() : updated.getUser().getEmail();
             if (nothingToPay) {
                 emailService.sendMessageUsingThymeleafTemplate(emailTo, "Thông báo: Đơn đặt tour đã được duyệt", "booking-confirmation", templateModel);
             } else {
+                templateModel.put("paymentUrl", paymentPageUrl(updated.getId()));
+                templateModel.put("paymentDeadline", formatVietnamTime(BookingAutoCancelService.paymentDeadlineOf(updated)));
                 emailService.sendMessageUsingThymeleafTemplate(emailTo, "Thông báo: Đơn đặt tour đã được duyệt - Vui lòng thanh toán", "payment-reminder", templateModel);
             }
         } catch (Exception e) {
