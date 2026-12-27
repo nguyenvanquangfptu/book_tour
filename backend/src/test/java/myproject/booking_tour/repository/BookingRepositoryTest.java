@@ -96,6 +96,33 @@ class BookingRepositoryTest {
         assertThat(reloaded.getBookedCount()).isEqualTo(2);
     }
 
+    private void paidBooking(String bookedAtUtc, int price) {
+        Booking booking = new Booking();
+        booking.setUser(testUser);
+        booking.setTour(testTour);
+        booking.setStatus("PAID");
+        booking.setNumberOfPeople(1);
+        booking.setTotalPrice(BigDecimal.valueOf(price));
+        bookingRepository.saveAndFlush(booking);
+        // @CreationTimestamp ghi de gio hien tai luc luu, nen phai sua lai sau.
+        entityManager.createQuery("UPDATE Booking b SET b.bookingDate = :bookedAt WHERE b.id = :id")
+                .setParameter("bookedAt", java.time.LocalDateTime.parse(bookedAtUtc))
+                .setParameter("id", booking.getId())
+                .executeUpdate();
+    }
+
+    /** Gio luu la UTC: 17 gio ngay cuoi thang o UTC da la ngay 1 thang sau o Viet Nam. */
+    @Test
+    void sumPaidRevenueByMonth_ShouldFollowTheVietnameseCalendar() {
+        paidBooking("2026-12-31T16:59:59", 100);
+        paidBooking("2026-12-31T17:00:00", 20);
+        paidBooking("2027-01-15T03:00:00", 3);
+
+        assertThat(bookingRepository.sumPaidRevenueByMonth())
+                .extracting(row -> row.getRevenueYear() + "-" + row.getRevenueMonth() + ": " + row.getRevenue().intValue())
+                .containsExactly("2026-12: 100", "2027-1: 23");
+    }
+
     @Test
     void findByStatus_ShouldPageWithinTheStatus() {
         assertThat(bookingRepository.findByStatus("PENDING", org.springframework.data.domain.PageRequest.of(0, 10))

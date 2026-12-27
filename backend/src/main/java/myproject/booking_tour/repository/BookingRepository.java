@@ -84,12 +84,17 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
         BigDecimal getRevenue();
     }
 
+    /**
+     * bookingDate luu gio UTC, cong 7 tieng de gom theo lich Viet Nam. Khong cong
+     * thi don dat tu 0 den 7 gio sang ngay 1 bi tinh vao thang truoc.
+     */
     @Query("""
-            SELECT YEAR(b.bookingDate) AS revenueYear, MONTH(b.bookingDate) AS revenueMonth, SUM(b.totalPrice) AS revenue
+            SELECT YEAR(b.bookingDate + 7 hour) AS revenueYear, MONTH(b.bookingDate + 7 hour) AS revenueMonth,
+                   SUM(b.totalPrice) AS revenue
               FROM Booking b
              WHERE b.status = 'PAID' AND b.bookingDate IS NOT NULL
-             GROUP BY YEAR(b.bookingDate), MONTH(b.bookingDate)
-             ORDER BY YEAR(b.bookingDate), MONTH(b.bookingDate)
+             GROUP BY YEAR(b.bookingDate + 7 hour), MONTH(b.bookingDate + 7 hour)
+             ORDER BY YEAR(b.bookingDate + 7 hour), MONTH(b.bookingDate + 7 hour)
             """)
     List<MonthlyRevenueRow> sumPaidRevenueByMonth();
 
