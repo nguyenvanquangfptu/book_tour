@@ -310,6 +310,15 @@ class DepartureServiceTest {
     }
 
     @Test
+    void readingAnEmptyCart_ShouldNotCreateOne() {
+        User user = customer();
+
+        assertTrue(cartService.getCartForUser(user.getId()).getItems().isEmpty());
+
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM carts WHERE user_id = ?", Integer.class, user.getId()));
+    }
+
+    @Test
     void cart_ShouldFollowTheSameRules_AndFlagItemsThatStoppedBeingBookable() {
         Tour tour = threeDayTour();
         open(tour, day, day, 3);

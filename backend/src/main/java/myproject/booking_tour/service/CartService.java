@@ -38,10 +38,14 @@ public class CartService {
     @Autowired
     private DepartureService departureService;
 
-    @Transactional
+    /**
+     * Chi doc, khong tao gio. Ngay sau lan dang nhap dau tien frontend tai gio
+     * hai lan cung luc: ca hai deu thay chua co gio, cung INSERT, va mot lan bi
+     * 409 vi moi tai khoan chi co mot gio.
+     */
+    @Transactional(readOnly = true)
     public CartResponse getCartForUser(Long userId) {
-        Cart cart = getOrCreateCart(userId);
-        return mapToCartResponse(cart);
+        return mapToCartResponse(cartRepository.findByUserId(userId).orElseGet(Cart::new));
     }
 
     @Transactional
