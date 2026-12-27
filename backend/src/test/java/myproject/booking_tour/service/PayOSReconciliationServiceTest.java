@@ -4,6 +4,7 @@ import myproject.booking_tour.entity.Booking;
 import myproject.booking_tour.entity.Payment;
 import myproject.booking_tour.entity.User;
 import myproject.booking_tour.repository.BookingRepository;
+import myproject.booking_tour.repository.EntityLocker;
 import myproject.booking_tour.repository.PaymentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,7 @@ class PayOSReconciliationServiceTest {
     @Mock
     private BookingRepository bookingRepository;
     @Mock
-    private BookingService bookingService;
+    private EntityLocker entityLocker;
 
     @InjectMocks
     private PayOSReconciliationService reconciliationService;
@@ -52,6 +53,9 @@ class PayOSReconciliationServiceTest {
         payment.setOrderCode("1001");
         payment.setPaymentStatus("PENDING");
         payment.setBooking(booking);
+
+        lenient().when(entityLocker.lockForUpdate(Booking.class, 42L)).thenReturn(Optional.of(booking));
+        lenient().when(entityLocker.lockForUpdate(Payment.class, 1L)).thenReturn(Optional.of(payment));
     }
 
     @Test
@@ -66,25 +70,57 @@ class PayOSReconciliationServiceTest {
         verify(paymentRepository).save(payment);
     }
 
-    @Test
-    void shouldCancelBooking_WhenPayOSSaysCancelled() {
+    /**
+     * Khach bam "Huy" tren trang PayOS de quay lai chon ngan hang khac, hoac
+     * link het han: do la chuyen cua LINK. Truoc day don bi huy theo ngay lap
+     * tuc va cho bi tra lai, du con nguyen han 24 gio.
+     */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"CANCELLED", "EXPIRED", "FAILED"})
+    void shouldFailOnlyThePayment_WhenTheLinkIsDead(String payOSStatus) {
         when(paymentRepository.findById(1L)).thenReturn(Optional.of(payment));
 
-        assertTrue(reconciliationService.applyStatus(1L, "CANCELLED"));
+        assertTrue(reconciliationService.applyStatus(1L, payOSStatus));
 
-        // cancelBookingBySystem la noi hoan lai so cho trong va luot dung voucher.
-        verify(bookingService).cancelBookingBySystem(eq(42L), anyString());
         assertEquals("FAILED", payment.getPaymentStatus());
+        assertEquals("CONFIRMED", booking.getStatus());
+        verifyNoInteractions(bookingRepository);
     }
 
     @Test
-    void shouldCancelBooking_WhenPayOSSaysExpired() {
+    void shouldNotTouchAPaidBooking_WhenItsOtherLinkExpires() {
+        booking.setStatus("PAID");
         when(paymentRepository.findById(1L)).thenReturn(Optional.of(payment));
 
         assertTrue(reconciliationService.applyStatus(1L, "EXPIRED"));
 
-        verify(bookingService).cancelBookingBySystem(eq(42L), anyString());
         assertEquals("FAILED", payment.getPaymentStatus());
+        assertEquals("PAID", booking.getStatus());
+    }
+
+    /** Hai link cho cung mot don, khach tra ca hai: tien thu hai van phai co ban ghi. */
+    @Test
+    void shouldRecordTheSecondPayment_WhenBookingIsAlreadyPaid() {
+        booking.setStatus("PAID");
+        when(paymentRepository.findById(1L)).thenReturn(Optional.of(payment));
+
+        assertTrue(reconciliationService.applyStatus(1L, "PAID"));
+
+        assertEquals("SUCCESS", payment.getPaymentStatus());
+        assertEquals("PAID", booking.getStatus());
+        verify(bookingRepository, never()).save(any());
+    }
+
+    /** Da ghi FAILED nhung PayOS bao da nhan tien: loi PayOS la dung. */
+    @Test
+    void shouldBelievePayOS_WhenMoneyArrivesOnAPaymentMarkedFailed() {
+        payment.setPaymentStatus("FAILED");
+        when(paymentRepository.findById(1L)).thenReturn(Optional.of(payment));
+
+        assertTrue(reconciliationService.applyStatus(1L, "PAID"));
+
+        assertEquals("SUCCESS", payment.getPaymentStatus());
+        assertEquals("PAID", booking.getStatus());
     }
 
     /**
@@ -101,21 +137,6 @@ class PayOSReconciliationServiceTest {
 
         verify(paymentRepository, never()).save(any());
         verify(bookingRepository, never()).save(any());
-        verifyNoInteractions(bookingService);
-    }
-
-    @Test
-    void shouldStillMarkPaymentFailed_WhenBookingAlreadyCancelled() {
-        booking.setStatus("CANCELLED");
-        when(paymentRepository.findById(1L)).thenReturn(Optional.of(payment));
-
-        assertTrue(reconciliationService.applyStatus(1L, "CANCELLED"));
-
-        // Chot "da huy roi thi thoi" nam trong cancelBookingBySystem chu khong
-        // con nam o day - no tra ve false va khong hoan cho lan hai. Xem
-        // BookingServiceImplTest.
-        verify(bookingService).cancelBookingBySystem(eq(42L), anyString());
-        assertEquals("FAILED", payment.getPaymentStatus());
     }
 
     /**
@@ -144,7 +165,7 @@ class PayOSReconciliationServiceTest {
 
         assertEquals("PENDING", payment.getPaymentStatus());
         assertEquals("CONFIRMED", booking.getStatus());
-        verifyNoInteractions(bookingRepository, bookingService);
+        verifyNoInteractions(bookingRepository);
     }
 
     @Test
@@ -164,6 +185,6 @@ class PayOSReconciliationServiceTest {
 
         assertFalse(reconciliationService.applyStatus(99L, "PAID"));
 
-        verifyNoInteractions(bookingService, bookingRepository);
+        verifyNoInteractions(entityLocker, bookingRepository);
     }
 }

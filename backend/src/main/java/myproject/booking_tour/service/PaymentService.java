@@ -4,7 +4,6 @@ import myproject.booking_tour.dto.request.PaymentRequest;
 import myproject.booking_tour.dto.response.PaymentResponse;
 
 import java.util.List;
-import java.util.Map;
 
 public interface PaymentService {
     PaymentResponse createPayment(PaymentRequest request);
@@ -16,7 +15,13 @@ public interface PaymentService {
      * @param isAdmin admin duoc tao link ho khach
      */
     String createPaymentUrl(Long bookingId, Long userId, boolean isAdmin);
-    PaymentResponse processPayOSCallback(Map<String, String> params);
+
+    /**
+     * Hoi PayOS trang thai that cua mot don hang roi ghi nhan.
+     *
+     * @return trang thai PayOS (PAID, PENDING, CANCELLED...)
+     */
+    String syncPayOSPayment(String orderCode);
     void processPayOSWebhook(vn.payos.model.webhooks.Webhook webhookBody);
     Long getPaymentOwnerUserIdByOrderCode(String orderCode);
 }

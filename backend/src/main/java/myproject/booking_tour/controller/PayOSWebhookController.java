@@ -21,9 +21,6 @@ public class PayOSWebhookController {
     private PaymentService paymentService;
 
     @Autowired
-    private vn.payos.PayOS payOS;
-
-    @Autowired
     private ObjectMapper objectMapper;
 
     /**
@@ -110,26 +107,17 @@ public class PayOSWebhookController {
             throw new myproject.booking_tour.exception.BadRequestException("Bạn không có quyền xác minh đơn hàng này!");
         }
 
-        long orderCodeLong;
         try {
-            orderCodeLong = Long.parseLong(orderCode);
+            Long.parseLong(orderCode);
         } catch (NumberFormatException e) {
             throw new myproject.booking_tour.exception.BadRequestException("Mã đơn hàng không hợp lệ.");
         }
 
         try {
-            vn.payos.model.v2.paymentRequests.PaymentLink paymentLink = payOS.paymentRequests().get(orderCodeLong);
-            String payosStatus = paymentLink.getStatus() != null ? paymentLink.getStatus().name() : "UNKNOWN";
-
-            if ("PAID".equals(payosStatus)) {
-                // Call processPayOSCallback manually to share logic
-                java.util.Map<String, String> params = new java.util.HashMap<>();
-                params.put("orderCode", orderCode);
-                params.put("status", "PAID");
-                paymentService.processPayOSCallback(params);
-                return ResponseEntity.ok(Map.of("success", "true", "status", "PAID"));
-            }
-            return ResponseEntity.ok(Map.of("success", "false", "status", payosStatus));
+            String payosStatus = paymentService.syncPayOSPayment(orderCode);
+            return ResponseEntity.ok(Map.of(
+                    "success", String.valueOf("PAID".equals(payosStatus)),
+                    "status", payosStatus));
         } catch (Exception e) {
             log.error("Không xác minh được thanh toán cho orderCode={}", orderCode, e);
             throw new IllegalStateException("Không xác minh được trạng thái thanh toán.", e);

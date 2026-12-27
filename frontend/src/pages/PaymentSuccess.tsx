@@ -17,7 +17,7 @@ const PaymentSuccess: React.FC = () => {
 
     if (orderCode && status === 'PAID') {
       // Verify with backend
-      api.get(`/payment/payos_transfer_handler/verify?orderCode=${orderCode}`)
+      api.get('/payment/payos_transfer_handler/verify', { params: { orderCode } })
         .then((response: any) => {
           if (response.success === "true" || response.status === "PAID") {
             setIsVerifying(false);

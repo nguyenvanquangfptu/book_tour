@@ -8,19 +8,26 @@ import myproject.booking_tour.exception.BadRequestException;
 import myproject.booking_tour.exception.ResourceNotFoundException;
 import myproject.booking_tour.mapper.PaymentMapper;
 import myproject.booking_tour.repository.BookingRepository;
+import myproject.booking_tour.repository.EntityLocker;
 import myproject.booking_tour.repository.PaymentRepository;
+import myproject.booking_tour.service.PayOSReconciliationService;
+import myproject.booking_tour.service.PayOSStatusReader;
 import myproject.booking_tour.service.PaymentService;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
@@ -30,7 +37,10 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepository;
     private final BookingRepository bookingRepository;
     private final PaymentMapper paymentMapper;
-    private final myproject.booking_tour.service.PayOSReconciliationService reconciliationService;
+    private final PayOSReconciliationService reconciliationService;
+    private final PayOSStatusReader payOSStatusReader;
+    private final EntityLocker entityLocker;
+    private final TransactionTemplate transactionTemplate;
     private final vn.payos.PayOS payOS;
 
     /**
@@ -75,15 +85,61 @@ public class PaymentServiceImpl implements PaymentService {
         return paymentMapper.toResponse(payment);
     }
 
+    private static final Set<String> PAYMENT_STATUSES = Set.of("PENDING", "SUCCESS", "FAILED");
+
+    /**
+     * Admin chot ket qua mot khoan thu thu cong.
+     *
+     * Truoc day chuoi status di thang tu query string vao database: go sai thi
+     * thanh 500, ha SUCCESS ve FAILED cung duoc, va don dat tour khong he doi
+     * trang thai - khach da tra tien mat van bi huy sau 24 gio.
+     *
+     * SUCCESS va FAILED la diem cuoi. Ghi nham FAILED thi tao mot khoan moi,
+     * khong sua lai khoan cu.
+     */
     @Override
     @Transactional
     public PaymentResponse updatePaymentStatus(Long id, String status) {
-        Payment payment = paymentRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Payment invoice not found with id: " + id));
+        String target = status == null ? "" : status.trim().toUpperCase(Locale.ROOT);
+        if (!PAYMENT_STATUSES.contains(target)) {
+            throw new BadRequestException("Trạng thái thanh toán không hợp lệ. Chỉ nhận PENDING, SUCCESS hoặc FAILED.");
+        }
 
-        payment.setPaymentStatus(status);
-        Payment updated = paymentRepository.save(payment);
-        return paymentMapper.toResponse(updated);
+        Payment found = paymentRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment invoice not found with id: " + id));
+        Booking booking = entityLocker.lockForUpdate(Booking.class, found.getBooking().getId()).orElseThrow();
+        Payment payment = entityLocker.lockForUpdate(Payment.class, id).orElseThrow();
+
+        String current = payment.getPaymentStatus();
+        if (target.equals(current)) {
+            return paymentMapper.toResponse(payment);
+        }
+        if (!"PENDING".equals(current)) {
+            throw new BadRequestException("Không thể đổi trạng thái thanh toán từ " + current + " sang " + target + ".");
+        }
+
+        if ("SUCCESS".equals(target)) {
+            markBookingPaid(booking, payment);
+        }
+        payment.setPaymentStatus(target);
+        payment.setPaymentDate(LocalDateTime.now());
+        return paymentMapper.toResponse(paymentRepository.save(payment));
+    }
+
+    private void markBookingPaid(Booking booking, Payment payment) {
+        switch (booking.getStatus()) {
+            case "CONFIRMED" -> {
+                booking.setStatus("PAID");
+                bookingRepository.save(booking);
+            }
+            // Cung quy tac voi PayOSReconciliationService: ghi nhan tien, nhung
+            // khong tu mo lai don - cho co the da ban cho nguoi khac.
+            case "CANCELLED" -> log.error("Payment {} duoc ghi nhan THANH CONG nhung don #{} da bi huy. "
+                    + "Can hoan tien hoac xep lai cho thu cong.", payment.getId(), booking.getId());
+            case "PAID" -> throw new BadRequestException("Đơn đặt tour này đã được thanh toán.");
+            default -> throw new BadRequestException(
+                    "Đơn đặt tour chưa được duyệt. Hãy duyệt đơn trước khi ghi nhận thanh toán.");
+        }
     }
 
     /**
@@ -115,17 +171,27 @@ public class PaymentServiceImpl implements PaymentService {
     // ai do noi no vao mot endpoint moi la thanh lo hong.
 
 
-    @org.springframework.beans.factory.annotation.Value("${payos.return-url}")
+    @Value("${payos.return-url}")
     private String returnUrl;
 
-    @org.springframework.beans.factory.annotation.Value("${payos.cancel-url}")
+    @Value("${payos.cancel-url}")
     private String cancelUrl;
+
+    /** So tien nho nhat ma cong thanh toan nhan. */
+    @Value("${payos.min-amount:2000}")
+    private long minAmount;
 
     private String describeStatus(String status) {
         if ("PENDING".equals(status)) return "chưa được duyệt";
         if ("PAID".equals(status)) return "đã thanh toán";
         if ("CANCELLED".equals(status)) return "đã hủy";
         return "ở trạng thái hiện tại";
+    }
+
+    private record PayableBooking(LocalDateTime deadline, long amount) {
+    }
+
+    private record NewPayment(Long paymentId, long orderCode, PayableBooking booking) {
     }
 
     /**
@@ -137,16 +203,64 @@ public class PaymentServiceImpl implements PaymentService {
      * ho. Day dung la lo hong da khien GET /api/payments/payos-callback bi go
      * bo (xem PaymentController) - chi khac la no van con o day.
      *
-     * Trang thai cung phai kiem tra: chi don DA DUOC DUYET moi cho thanh toan.
-     * Khong co chot nay thi tao duoc link cho don da huy hoac da tra tien roi,
-     * va tien vao thi khong biet ghi vao dau.
+     * KHONG @Transactional: moi lenh hoi PayOS la mot request HTTP dong bo,
+     * khong duoc giu transaction (va khoa dong) trong luc cho. Moi buoc ghi mo
+     * mot transaction ngan rieng qua transactionTemplate.
      */
     @Override
-    @Transactional
     public String createPaymentUrl(Long bookingId, Long userId, boolean isAdmin) {
-        Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
+        List<Long> openPaymentIds = transactionTemplate.execute(tx -> {
+            Booking booking = bookingRepository.findById(bookingId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
+            assertPayable(booking, userId, isAdmin);
+            return paymentRepository.findOpenPayOSPayments(bookingId).stream().map(Payment::getId).toList();
+        });
 
+        // Moi don chi duoc co MOT link con mo. De nhieu link song song thi khach
+        // tra duoc hai lan cho cung mot don.
+        openPaymentIds.forEach(this::closeOpenLink);
+
+        NewPayment created = transactionTemplate.execute(tx -> {
+            Booking booking = entityLocker.lockForUpdate(Booking.class, bookingId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Booking not found"));
+            // Kiem tra lai sau khi khoa: trong luc dong link cu, don co the da bi
+            // huy, hoac chinh link cu vua nhan tien.
+            PayableBooking payable = assertPayable(booking, userId, isAdmin);
+            if (!paymentRepository.findOpenPayOSPayments(bookingId).isEmpty()) {
+                throw new BadRequestException("Link thanh toán đang được tạo. Vui lòng thử lại sau giây lát.");
+            }
+
+            Payment payment = new Payment();
+            payment.setBooking(booking);
+            payment.setAmount(BigDecimal.valueOf(payable.amount()));
+            payment.setPaymentMethod("PAYOS");
+            payment.setPaymentStatus("PENDING");
+            payment.setPaymentDate(LocalDateTime.now());
+            Payment saved = paymentRepository.save(payment);
+
+            // Use a unique orderCode combining timestamp and payment ID to avoid PayOS duplicates
+            long orderCode = Long.parseLong(String.valueOf(System.currentTimeMillis() / 1000) + String.format("%04d", saved.getId() % 10000));
+            saved.setOrderCode(String.valueOf(orderCode));
+            paymentRepository.save(saved);
+            return new NewPayment(saved.getId(), orderCode, payable);
+        });
+
+        try {
+            return requestCheckoutUrl(bookingId, created);
+        } catch (Exception e) {
+            // Link khong tao duoc thi ban ghi nay khong bao gio co tien vao. De
+            // PENDING thi lan bam sau bi chan vi "con link dang mo".
+            reconciliationService.applyStatus(created.paymentId(), "FAILED");
+            throw new RuntimeException("Error creating PayOS payment link: " + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * Chi don DA DUOC DUYET va con han moi cho thanh toan. Khong co chot nay thi
+     * tao duoc link cho don da huy hoac da tra tien roi, va tien vao thi khong
+     * biet ghi vao dau.
+     */
+    private PayableBooking assertPayable(Booking booking, Long userId, boolean isAdmin) {
         if (!isAdmin && !booking.getUser().getId().equals(userId)) {
             throw new BadRequestException("Bạn không có quyền thanh toán cho đơn đặt tour này!");
         }
@@ -169,87 +283,85 @@ public class PaymentServiceImpl implements PaymentService {
             throw new BadRequestException("Đơn đặt tour đã quá hạn thanh toán và sẽ bị hủy tự động.");
         }
 
-        try {
-            // Create a pending Payment record to track the transaction and use its ID as orderCode
-            Payment payment = new Payment();
-            payment.setBooking(booking);
-            payment.setAmount(booking.getTotalPrice());
-            payment.setPaymentMethod("PAYOS");
-            payment.setPaymentStatus("PENDING");
-            payment.setPaymentDate(LocalDateTime.now());
-            Payment savedPayment = paymentRepository.save(payment);
-
-            // Use a unique orderCode combining timestamp and payment ID to avoid PayOS duplicates
-            long orderCode = Long.parseLong(String.valueOf(System.currentTimeMillis() / 1000) + String.format("%04d", savedPayment.getId() % 10000));
-            savedPayment.setOrderCode(String.valueOf(orderCode));
-            paymentRepository.save(savedPayment);
-
-            // Giá trong database đã được bỏ 3 số 0 (VD: 2500000 -> 2500), đủ điều kiện >= 2000đ của PayOS
-            int amount = booking.getTotalPrice().intValue();
-
-            vn.payos.model.v2.paymentRequests.PaymentLinkItem item = vn.payos.model.v2.paymentRequests.PaymentLinkItem.builder()
-                    .name("Thanh toan Booking #" + bookingId)
-                    .quantity(1)
-                    .price(Long.valueOf(amount))
-                    .build();
-
-            vn.payos.model.v2.paymentRequests.CreatePaymentLinkRequest paymentData = vn.payos.model.v2.paymentRequests.CreatePaymentLinkRequest.builder()
-                    .orderCode(orderCode)
-                    .amount(Long.valueOf(amount))
-                    .description("Thanh toan don " + bookingId)
-                    .returnUrl(returnUrl)
-                    .cancelUrl(cancelUrl)
-                    .items(java.util.List.of(item))
-                    .expiredAt(deadline != null
-                            ? deadline.atZone(java.time.ZoneId.systemDefault()).toEpochSecond()
-                            : null)
-                    .build();
-
-            vn.payos.model.v2.paymentRequests.CreatePaymentLinkResponse data = payOS.paymentRequests().create(paymentData);
-            return data.getCheckoutUrl();
-        } catch (Exception e) {
-            throw new RuntimeException("Error creating PayOS payment link: " + e.getMessage(), e);
+        // PayOS chi nhan so nguyen. Gia trong database da duoc bo 3 so 0 so voi
+        // gia goc (2.500.000 -> 2.500) va do CHINH LA so tien duoc thu - khong
+        // nhan lai 1000 o day.
+        BigDecimal amount = booking.getTotalPrice().setScale(0, RoundingMode.HALF_UP);
+        if (amount.compareTo(BigDecimal.valueOf(minAmount)) < 0) {
+            throw new BadRequestException("Số tiền cần trả (" + amount.toPlainString()
+                    + " VNĐ) thấp hơn mức tối thiểu " + minAmount
+                    + " VNĐ của cổng thanh toán. Vui lòng liên hệ bộ phận hỗ trợ.");
         }
+        return new PayableBooking(deadline, amount.longValueExact());
+    }
+
+    /** Dong mot link cu truoc khi mo link moi. Goi NGOAI moi transaction. */
+    private void closeOpenLink(Long paymentId) {
+        String orderCode = paymentRepository.findById(paymentId).map(Payment::getOrderCode).orElseThrow();
+        String status;
+        try {
+            status = payOSStatusReader.statusOf(orderCode);
+        } catch (vn.payos.exception.NotFoundException e) {
+            // Ung dung sap giua luc luu ban ghi va luc tao link: PayOS khong he
+            // biet don hang nay. Khong dong no lai thi khach bi chan mai.
+            status = "FAILED";
+        }
+
+        if ("PENDING".equals(status)) {
+            payOS.paymentRequests().cancel(Long.valueOf(orderCode), "Khach tao link thanh toan moi");
+            status = "CANCELLED";
+        } else if ("UNDERPAID".equals(status) || "PROCESSING".equals(status)) {
+            throw new BadRequestException("Link thanh toán trước của đơn này đang xử lý hoặc đã nhận một phần tiền. "
+                    + "Vui lòng đợi ít phút, hoặc liên hệ bộ phận hỗ trợ nếu bạn đã chuyển thiếu.");
+        }
+        reconciliationService.applyStatus(paymentId, status);
+    }
+
+    private String requestCheckoutUrl(Long bookingId, NewPayment created) {
+        long amount = created.booking().amount();
+        LocalDateTime deadline = created.booking().deadline();
+
+        vn.payos.model.v2.paymentRequests.PaymentLinkItem item = vn.payos.model.v2.paymentRequests.PaymentLinkItem.builder()
+                .name("Thanh toan Booking #" + bookingId)
+                .quantity(1)
+                .price(amount)
+                .build();
+
+        vn.payos.model.v2.paymentRequests.CreatePaymentLinkRequest paymentData = vn.payos.model.v2.paymentRequests.CreatePaymentLinkRequest.builder()
+                .orderCode(created.orderCode())
+                .amount(amount)
+                .description("Thanh toan don " + bookingId)
+                .returnUrl(returnUrl)
+                .cancelUrl(cancelUrl)
+                .items(java.util.List.of(item))
+                .expiredAt(deadline != null
+                        ? deadline.atZone(java.time.ZoneId.systemDefault()).toEpochSecond()
+                        : null)
+                .build();
+
+        return payOS.paymentRequests().create(paymentData).getCheckoutUrl();
     }
 
     /**
-     * Doi chieu mot payment voi PayOS theo orderCode.
+     * Doi chieu mot payment voi PayOS theo orderCode - trang PaymentSuccess goi
+     * qua /verify.
      *
-     * Viec dich trang thai PayOS thanh trang thai payment/booking nam het o
-     * PayOSReconciliationService.applyStatus - xem ly do o do. Ban sao truoc day
-     * o day co dieu kien "PAID".equals(realStatus) || "PAID".equals(booking.getStatus()):
-     * khach tao hai link cho cung mot don, tra qua link thu nhat, roi mo trang
-     * ket qua cua link thu hai - link thu hai, chua he nhan dong nao, bi ghi
-     * SUCCESS, trong khi no van con mo va van nhan tien duoc.
+     * Hoi PayOS DUNG MOT LAN, ngoai transaction. Viec dich trang thai PayOS
+     * thanh trang thai payment/booking nam het o
+     * PayOSReconciliationService.applyStatus: khach tao hai link cho cung mot
+     * don, tra qua link thu nhat, roi mo trang ket qua cua link thu hai - link
+     * thu hai phai theo trang thai CUA CHINH NO, khong theo trang thai don.
      */
     @Override
-    @Transactional
-    public PaymentResponse processPayOSCallback(java.util.Map<String, String> params) {
-        String orderCodeStr = params.get("orderCode");
-
-        if (orderCodeStr != null && !orderCodeStr.isEmpty()) {
-            try {
-                Payment payment = paymentRepository.findByOrderCode(orderCodeStr).orElse(null);
-
-                if (payment != null) {
-                    // Không tin tham số "status" do client gửi - luôn xác minh trạng thái thật với PayOS
-                    long orderCode = Long.parseLong(orderCodeStr);
-                    vn.payos.model.v2.paymentRequests.PaymentLink paymentLink = payOS.paymentRequests().get(orderCode);
-                    reconciliationService.applyStatus(payment.getId(), paymentLink.getStatus().name());
-                    return paymentMapper.toResponse(payment);
-                }
-            } catch (Exception e) {
-                throw new RuntimeException("Error processing PayOS callback: " + e.getMessage(), e);
-            }
-        }
-
-        Payment dummy = new Payment();
-        dummy.setPaymentStatus("FAILED");
-        return paymentMapper.toResponse(dummy);
+    public String syncPayOSPayment(String orderCode) {
+        Payment payment = paymentRepository.findByOrderCode(orderCode)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found with orderCode: " + orderCode));
+        String status = payOSStatusReader.statusOf(orderCode);
+        reconciliationService.applyStatus(payment.getId(), status);
+        return status;
     }
 
     @Override
-    @Transactional
     public void processPayOSWebhook(vn.payos.model.webhooks.Webhook webhookBody) {
         vn.payos.model.webhooks.WebhookData data;
         try {
@@ -263,8 +375,8 @@ public class PaymentServiceImpl implements PaymentService {
 
         // Tu day tro di moi loi (DB, mang, PayOS API) deu la loi TAM THOI:
         // de exception nem ra ngoai de controller tra 5xx va PayOS retry.
-        long orderCode = data.getOrderCode();
-        Payment payment = paymentRepository.findByOrderCode(String.valueOf(orderCode)).orElse(null);
+        String orderCode = String.valueOf(data.getOrderCode());
+        Payment payment = paymentRepository.findByOrderCode(orderCode).orElse(null);
         if (payment == null) {
             return;
         }
@@ -275,7 +387,6 @@ public class PaymentServiceImpl implements PaymentService {
         // link o trang thai UNDERPAID, webhook van mang "00", va don duoc danh
         // dau PAID voi so tien chua du. Neu link chua kip chuyen sang PAID thi
         // /verify hoac luot doi soat 30 phut se ghi nhan sau.
-        vn.payos.model.v2.paymentRequests.PaymentLink paymentLink = payOS.paymentRequests().get(orderCode);
-        reconciliationService.applyStatus(payment.getId(), paymentLink.getStatus().name());
+        reconciliationService.applyStatus(payment.getId(), payOSStatusReader.statusOf(orderCode));
     }
 }

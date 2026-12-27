@@ -20,6 +20,9 @@ import vn.payos.PayOS;
 @RequiredArgsConstructor
 public class PayOSStatusReader {
 
+    /** PayOS tra loi nhung khong kem trang thai doc duoc. */
+    public static final String UNKNOWN = "UNKNOWN";
+
     private final PayOS payOS;
 
     /**
@@ -31,6 +34,9 @@ public class PayOSStatusReader {
      */
     public String statusOf(String orderCode) {
         long code = Long.parseLong(orderCode);
-        return payOS.paymentRequests().get(code).getStatus().name();
+        vn.payos.model.v2.paymentRequests.PaymentLink link = payOS.paymentRequests().get(code);
+        // Phan hoi thieu trang thai thi noi la khong biet, dung nem
+        // NullPointerException: o duong webhook no thanh 503 va PayOS gui lai mai.
+        return link == null || link.getStatus() == null ? UNKNOWN : link.getStatus().name();
     }
 }
